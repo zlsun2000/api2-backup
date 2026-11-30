@@ -56,7 +56,7 @@ watch(() => route.fullPath, syncDocumentTitle)
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'app-shell--immersive': immersive }">
     <AppHeader :platform="platform" :user="user" />
     <main class="app-main" :class="{ 'app-main--fullbleed': immersive }">
       <RouterView />

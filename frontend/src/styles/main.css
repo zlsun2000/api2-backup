@@ -2336,6 +2336,21 @@ a {
    驾驶舱 / 航线管理全屏工作区
    ============================================================ */
 
+/* 沉浸式页面必须先给外壳一个确定高度，否则 app-main 内的百分比高度链会退化为
+   auto，FH2 驾驶舱 / 航线编辑器只能按内容高度渲染，表现为顶部一条、下方大片空白。 */
+.app-shell--immersive {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell--immersive .app-main--fullbleed {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
 .app-main--fullbleed {
   flex: 1;
   width: 100%;
@@ -2347,6 +2362,15 @@ a {
   padding: 0;
   overflow: hidden;
   background: #06101f;
+}
+
+/* 外壳高度已确定后，再用视口高度兜底一次，避免任何一层百分比高度解析失败
+   又把驾驶舱 / 航线编辑器压成内容高度。 */
+.app-shell--immersive .cockpit-page,
+.app-shell--immersive .wayline-page {
+  height: calc(100vh - 68px);
+  height: calc(100dvh - 68px);
+  min-height: 0;
 }
 
 body.set-change-color {
@@ -2421,6 +2445,8 @@ body.set-change-color {
   position: relative;
   display: flex;
   flex: 1;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
 }
@@ -2871,6 +2897,8 @@ body.set-change-color {
   position: relative;
   display: flex;
   flex: 1;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
 }
@@ -3367,6 +3395,12 @@ body.set-change-color {
   .cockpit-page,
   .wayline-page {
     min-height: 0;
+  }
+
+  .app-shell--immersive .cockpit-page,
+  .app-shell--immersive .wayline-page {
+    height: calc(100vh - 132px);
+    height: calc(100dvh - 132px);
   }
 
   .cockpit-live-chip {
