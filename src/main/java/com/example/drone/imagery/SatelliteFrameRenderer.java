@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 /**
  * 演示回放：按模拟相机位姿逐帧渲染“真实卫星影像”。
  *
- * <p>不是 Cesium 截图，而是把 Esri 卫星瓦片按相机的地面投影关系重采样成相机画面：
+ * <p>不是 Cesium 截图，而是把 Bing 卫星瓦片按相机的地面投影关系重采样成相机画面：
  * 每个输出像素从相机出发沿视线与地平面求交，落到经纬度后再从 Web 墨卡托瓦片上双线性采样。
  * 因此每一帧都是真实卫星瓦片在“实际模拟视角”下的成像，帧号与 {@link SeiDemoTrack} 的
  * SEI 样本一一对应，可随 SEI 同步传输、逐帧播放。</p>
@@ -37,7 +37,8 @@ public class SatelliteFrameRenderer {
 
     private static final Logger log = LoggerFactory.getLogger(SatelliteFrameRenderer.class);
 
-    private static final String SOURCE = "esri";
+    /** 与前端底图保持同一瓦片源，贴到地图上的画面才能与底图地物逐点对应。 */
+    private static final String SOURCE = "bing";
     private static final int ZOOM = 18;
     private static final int TILE_COUNT = 1 << ZOOM;
     private static final int TILE_SIZE = 256;
