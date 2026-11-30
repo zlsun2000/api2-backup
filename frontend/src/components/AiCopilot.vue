@@ -178,13 +178,19 @@ function buildLocalReport(plan: AgentPlanView): string {
 }
 
 /** 计划进入终态后，在对话里补一条 AI 汇报（每份计划只播报一次）。 */
-function reportTerminalPlan(plan: AgentPlanView, eventMessage?: string) {
+function reportTerminalPlan(
+  plan: AgentPlanView,
+  eventMessage?: string,
+  sourceType?: string,
+) {
   if (!isTerminalPlan(plan)) return
   if ((plan.steps?.length ?? 0) === 0) return
   if (reportedPlans.has(plan.planId)) return
-  // 后端在 generateReport 完成前可能已把状态置为终态：轮询拿到这种中间态时先等汇报，
-  // 避免用前端兜底摘要抢在 AI 汇报前面播报。
-  if (!plan.report?.trim() && !eventMessage) return
+  // 后端在生成汇报前会先广播一条终态事件：失败时是 fail() 的 "step" 事件（只有错误短句），
+  // 真正的 AI 汇报随后由 "done" 事件带 report 送达。这里必须等到 report 或非 step 事件，
+  // 否则短错误会在详细汇报到达前抢先播报，并让 reportedPlans 把后面的汇报压掉。
+  // 轮询拿到的无 report 终态同理先等汇报。
+  if (!plan.report?.trim() && (!eventMessage || sourceType === 'step')) return
   reportedPlans.add(plan.planId)
   stopPolling(plan.planId)
   const report = plan.report?.trim()
@@ -240,7 +246,7 @@ function startPolling(planId: string) {
   pollTimers.set(planId, window.setTimeout(tick, 1500))
 }
 
-function applyPlan(plan: AgentPlanView, eventMessage?: string) {
+function applyPlan(plan: AgentPlanView, eventMessage?: string, sourceType?: string) {
   const current = plans[plan.planId]
   if (current && progressScore(current) > progressScore(plan)) {
     if (eventMessage) {
@@ -255,7 +261,7 @@ function applyPlan(plan: AgentPlanView, eventMessage?: string) {
   if (plan.status === 'RUNNING') {
     startPolling(plan.planId)
   }
-  reportTerminalPlan(plan, eventMessage)
+  reportTerminalPlan(plan, eventMessage, sourceType)
 }
 
 function openPanel() {
@@ -396,7 +402,7 @@ function connectSocket() {
     try {
       const payload = JSON.parse(String(event.data)) as AgentEvent
       if (!payload?.plan?.planId) return
-      applyPlan(payload.plan, payload.message)
+      applyPlan(payload.plan, payload.message, payload.type)
     } catch {
       // 忽略非 Agent 事件
     }

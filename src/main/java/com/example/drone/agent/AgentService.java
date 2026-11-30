@@ -168,6 +168,8 @@ public class AgentService {
             }
         }
         publish(plan, "plan", null, "计划已取消");
+        // 取消也属于执行结束：补生成汇报并广播 done，保证前端无论从哪个事件收尾都有完整说明。
+        finish(plan);
         return new AgentModels.PlanActionResponse(
                 Instant.now().toString(), true, "计划已取消", plan.view());
     }
@@ -257,6 +259,8 @@ public class AgentService {
                 plan.status(AgentModels.STATUS_FAILED);
                 plan.error(error.getMessage());
                 publish(plan, "plan", null, "执行失败：" + error.getMessage());
+                // 无具体失败步骤（如规划阶段异常）：同样走 finish，确保有 AI 汇报与 done 事件。
+                finish(plan);
             }
         }
     }
