@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
  * 卫星瓦片拉取与缓存（进程内）。
  *
  * <p>既供 {@link ImageryProxyController} 给 Cesium 提供同源瓦片，也供演示回放
- * 逐帧渲染“模拟相机视角下的卫星图”。服务器统一出口拉取 Esri / 高德瓦片，
+ * 逐帧渲染“模拟相机视角下的卫星图”。服务器统一出口拉取 Esri / Bing / 高德瓦片，
  * 避免客户端网络差异与 CORS；字节级 LRU 缓存 1024 片，另对解码后的瓦片做缓存。</p>
  */
 @Component
@@ -32,6 +32,8 @@ public class SatelliteTileService {
 
     private static final String ESRI_TEMPLATE =
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/%d/%d/%d";
+    private static final String BING_TEMPLATE =
+            "https://ecn.t%d.tiles.virtualearth.net/tiles/a%s.jpeg?g=1";
     private static final String GAODE_TEMPLATE =
             "https://webst0%d.is.autonavi.com/appmaptile?style=6&x=%d&y=%d&z=%d";
 
@@ -73,6 +75,8 @@ public class SatelliteTileService {
 
         URI uri = switch (source) {
             case "esri" -> URI.create(String.format(ESRI_TEMPLATE, z, y, x));
+            case "bing" -> URI.create(String.format(
+                    BING_TEMPLATE, Math.floorMod(x + y, 4), quadKey(z, x, y)));
             case "gaode" -> URI.create(String.format(
                     GAODE_TEMPLATE, Math.floorMod(x + y, 4) + 1, x, y, z));
             default -> null;
@@ -126,7 +130,7 @@ public class SatelliteTileService {
     }
 
     public static boolean valid(String source, int z, int x, int y) {
-        if (!"esri".equals(source) && !"gaode".equals(source)) {
+        if (!"esri".equals(source) && !"bing".equals(source) && !"gaode".equals(source)) {
             return false;
         }
         if (z < 0 || z > MAX_LEVEL) {
@@ -134,6 +138,23 @@ public class SatelliteTileService {
         }
         int limit = 1 << z;
         return x >= 0 && y >= 0 && x < limit && y < limit;
+    }
+
+    /** Web 墨卡托 z/x/y → Bing quadkey（z 位，自高位到低位，位值 1=东、2=南）。 */
+    private static String quadKey(int z, int x, int y) {
+        StringBuilder key = new StringBuilder(z);
+        for (int level = z; level > 0; level--) {
+            int digit = 0;
+            int mask = 1 << (level - 1);
+            if ((x & mask) != 0) {
+                digit |= 1;
+            }
+            if ((y & mask) != 0) {
+                digit |= 2;
+            }
+            key.append(digit);
+        }
+        return key.toString();
     }
 
     private byte[] fetch(URI uri, Duration timeout) {

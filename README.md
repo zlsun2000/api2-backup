@@ -371,8 +371,8 @@ live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 
 ### 前端可视化
 
-- Cesium `Viewer` 默认关闭内置底图，卫星瓦片统一经**后端同源代理** `/api/imagery/{esri|gaode}/{z}/{x}/{y}` 加载（`ImageryProxyController`，服务器出口拉取 + 24 小时浏览器缓存 + 进程内 LRU），避免浏览器直连外网瓦片时的 CORS / 网络受限导致深色地球；
-- 底图优先级：先 Esri World Imagery（WGS84 / Web 墨卡托，与 SEI 经纬度严格对齐），连续 6 次瓦片请求失败或 provider 构造异常时自动回退高德卫星（GCJ-02，存在偏移但可用），两者都失败保留深色地球；卫星层通过 `UrlTemplateImageryProvider` + `WebMercatorTilingScheme` 加载，`baseLayer:false` 避免叠加低分辨率离线地图；
+- Cesium `Viewer` 默认关闭内置底图，卫星瓦片统一经**后端同源代理** `/api/imagery/{bing|esri|gaode}/{z}/{x}/{y}` 加载（`ImageryProxyController`，服务器出口拉取 + 24 小时浏览器缓存 + 进程内 LRU），避免浏览器直连外网瓦片时的 CORS / 网络受限导致深色地球；
+- 底图优先级：先 Bing Aerial（WGS84 / Web 墨卡托，后端把 `z/x/y` 换算成 quadkey，与 SEI 经纬度严格对齐），连续 6 次瓦片请求失败或 provider 构造异常时自动回退 Esri World Imagery，再回退高德卫星（GCJ-02，存在偏移但可用），全部失败保留深色地球；卫星层通过 `UrlTemplateImageryProvider` + `WebMercatorTilingScheme` 加载，`baseLayer:false` 避免叠加低分辨率离线地图；
 - 程序化绘制机身、四臂与旋翼；
 - 相机三轴：前向红、右向绿、上向蓝，长度 9 m；
 - 视锥：由 `poseYaw/posePitch/poseRoll` 与 `hFovDeg/vFovDeg` 计算 NED→ENU 方向，4 条棱边 + 远平面闭环，长度可在 20–220 m 调整；
@@ -392,9 +392,9 @@ live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 
 - 轨迹：围绕机场基准点（默认取 `DashboardService` 最近一次机场 OSD 坐标，缺失时依次回退无人机坐标、深圳兜底）的椭圆巡线，东西半径 320 m、南北半径 220 m、相对机场高 100 m 上下摆动 ±12 m，机头沿切线、云台相对机头前视 12°、俯仰 −42°±8°，100 ms 采样，共 1200 帧 / 120 秒循环；
 - 推送：`SeiOsdService` 每 100 ms 包装一帧 `sei`（约 10 Hz），每 2 秒包装一帧 `osd`（模式 `DEMO_REPLAY`，电量/速度/机场坐标齐全），每秒刷新一次 `status`；
-- 逐帧卫星画面：`SatelliteFrameRenderer` 按每帧 SEI 的相机位姿（位置 + 云台 yaw/pitch/roll + 84°×50° FOV），把真实 Esri 卫星瓦片按“视线与地平面求交 → Web 墨卡托反查 → 双线性采样”重采样成 480×270 的相机画面，帧号与 SEI 样本一一对应；录制按**最高画质**（JPEG quality 1.0，单帧约 100–125 KB）编码，演示启动时后台 8 线程预取航线覆盖的 196 片 z=18 瓦片，帧结果 LRU 缓存 480 帧，单帧渲染约 80–120 ms；
+- 逐帧卫星画面：`SatelliteFrameRenderer` 按每帧 SEI 的相机位姿（位置 + 云台 yaw/pitch/roll + 84°×50° FOV），把真实 Esri 卫星瓦片按“视线与地平面求交 → Web 墨卡托反查 → 双线性采样”重采样成 480×270 的相机画面，帧号与 SEI 样本一一对应；录制按**最高画质**（JPEG quality 1.0，单帧约 100–125 KB）编码，演示启动时后台 8 线程预取航线覆盖的 196 片 z=18 瓦片，帧结果 LRU 缓存 1200 帧（整轮），单帧渲染约 70–150 ms；
 - 兼容：演示会话走独立计时器，不触碰真实 SDK 订阅；`POST /api/sei/stop` 可立即退出演示并恢复真实链路；
-- 前端：`/sei-osd` 打开即自动启动演示，banner 显示“第 N 轮 X%”，右侧新增「模拟相机画面 · 卫星图逐帧」面板，与 SEI 同步逐帧播放卫星画面（上一帧加载完成后再切帧，避免请求堆积）；同时把当前帧作为纹理实时贴到地图上的**黄色贴地四边形**内（`ImageMaterialProperty` + 按相机偏航设置 `stRotation` 对齐视锥落点，工具面板「相机画面」可关）。贴图使用**常驻的 `Cesium.Texture`**：每帧把解码完成的 `Image` 通过 `copyFrom` 拷入同一 GPU 纹理，材质只创建一次并复用该纹理；Cesium 每次因位姿变化重建 Entity 材质时也会直接使用该纹理，不经过 1×1 白色占位纹理，逐帧更新不闪白；卫星底图默认关闭（工具面板「卫星底图」可开），便于单独观察黄框内的相机画面。Cesium 同时在全景卫星底图上回放飞机、三轴、视锥与轨迹。
+- 前端：`/sei-osd` 打开即自动启动演示，banner 显示“第 N 轮 X%”，右侧新增「模拟相机画面 · 卫星图逐帧」面板，与 SEI 同步逐帧播放卫星画面（上一帧加载完成后再切帧，避免请求堆积）；同时把当前帧作为纹理实时贴到地图上的**黄色贴地四边形**内（`ImageMaterialProperty` + 按相机偏航设置 `stRotation` 对齐视锥落点，工具面板「相机画面」可关）。贴图使用**常驻的 `Cesium.Texture`**：每帧把解码完成的 `Image` 通过 `copyFrom` 拷入同一 GPU 纹理，材质只创建一次并复用该纹理；Cesium 每次因位姿变化重建 Entity 材质时也会直接使用该纹理，不经过 1×1 白色占位纹理，逐帧更新不闪白；卫星底图默认开启（Bing Aerial，工具面板「卫星底图」可关），便于观察黄框相机画面与卫星底图的叠加效果。Cesium 同时在全景卫星底图上回放飞机、三轴、视锥与轨迹。
 
 ### 验收
 

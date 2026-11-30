@@ -335,8 +335,10 @@ public class SeiOsdService {
     public SeiModels.SessionStatus status() {
         boolean demo = demoActive;
         SeiDemoTrack track = demoTrack;
-        Double hFov = demo ? SeiDemoTrack.H_FOV_DEG : hFovDeg(latestFov);
-        Double vFov = demo ? SeiDemoTrack.V_FOV_DEG : vFovDeg(latestFov);
+        // 三元表达式显式装箱：demo 常量是 double，混用会触发二元数值提升，
+        // 把 hFovDeg 的可空返回值拆箱，非演示态无 FOV 数据时 NPE。
+        Double hFov = demo ? Double.valueOf(SeiDemoTrack.H_FOV_DEG) : hFovDeg(latestFov);
+        Double vFov = demo ? Double.valueOf(SeiDemoTrack.V_FOV_DEG) : vFovDeg(latestFov);
         Double focalMm = latestFov == null || latestFov.getCurActualFocalLength() <= 0
                 ? null
                 : latestFov.getCurActualFocalLength() / 1000.0;

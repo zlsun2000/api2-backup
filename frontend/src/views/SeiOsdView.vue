@@ -43,7 +43,7 @@ const showTrail = ref(true)
 /** 把模拟相机的实时卫星画面贴到地图上的黄色贴地四边形内 */
 const showCameraTexture = ref(true)
 /** 卫星底图：默认关闭，便于单独观察黄框内的相机画面 */
-const showBaseMap = ref(false)
+const showBaseMap = ref(true)
 const frustumLength = ref(70)
 const payloadChoice = ref('')
 let lastQuadYawDeg = 0
@@ -550,8 +550,9 @@ function addPoint(color: any, size: number): any {
 
 /**
  * 卫星底图：瓦片统一经后端同源代理（/api/imagery），避免浏览器直连外网瓦片时的
- * CORS / 网络受限问题。优先 Esri World Imagery（WGS84/Web 墨卡托，与 SEI 坐标对齐），
- * 连续失败时退回高德卫星；两者都不可用时保留深色地球，不影响视锥绘制。
+ * CORS / 网络受限问题。优先 Bing Aerial（WGS84/Web 墨卡托，与 SEI 坐标对齐），
+ * 连续失败时依次退回 Esri World Imagery、高德卫星；全部不可用时保留深色地球，
+ * 不影响视锥绘制。
  */
 function addSatelliteImagery() {
   if (!viewer || !cesium) {
@@ -559,13 +560,22 @@ function addSatelliteImagery() {
   }
   const layers = viewer.imageryLayers
   const tilingScheme = new cesium.WebMercatorTilingScheme()
+  const credits: Record<'bing' | 'esri' | 'gaode', string> = {
+    bing: 'Bing Aerial',
+    esri: 'Esri World Imagery',
+    gaode: 'AutoNavi',
+  }
 
-  const addLayer = (source: 'esri' | 'gaode', maximumLevel: number, onFailed?: () => void) => {
+  const addLayer = (
+    source: 'bing' | 'esri' | 'gaode',
+    maximumLevel: number,
+    onFailed?: () => void,
+  ) => {
     const provider = new cesium.UrlTemplateImageryProvider({
       url: `/api/imagery/${source}/{z}/{x}/{y}`,
       tilingScheme,
       maximumLevel,
-      credit: source === 'esri' ? 'Esri World Imagery' : 'AutoNavi',
+      credit: credits[source],
     })
     const layer = layers.addImageryProvider(provider)
     layer.show = showBaseMap.value
@@ -598,14 +608,26 @@ function addSatelliteImagery() {
     }
   }
 
-  try {
-    addLayer('esri', 19, () => {
-      console.warn('[SEI] Esri 卫星底图连续失败，切换高德卫星')
+  const addEsri = () => {
+    try {
+      addLayer('esri', 19, () => {
+        console.warn('[SEI] Esri 卫星底图连续失败，切换高德卫星')
+        addGaode()
+      })
+    } catch (error) {
+      console.warn('[SEI] Esri 卫星底图初始化失败，切换高德卫星', error)
       addGaode()
+    }
+  }
+
+  try {
+    addLayer('bing', 19, () => {
+      console.warn('[SEI] Bing 卫星底图连续失败，切换 Esri World Imagery')
+      addEsri()
     })
   } catch (error) {
-    console.warn('[SEI] Esri 卫星底图初始化失败，切换高德卫星', error)
-    addGaode()
+    console.warn('[SEI] Bing 卫星底图初始化失败，切换 Esri World Imagery', error)
+    addEsri()
   }
 }
 
