@@ -28,6 +28,12 @@ export interface SeiSessionStatus {
   /** 首个 SEI NAL 的十六进制前缀 */
   seiNalPreview?: string | null
   lastFrameAt?: number
+  /** 当前会话由内置录制航线模拟 SEI / OSD（模拟器码流不含 SEI 时用于演示） */
+  demo?: boolean
+  /** 录制航线当前轮播放进度 0–1 */
+  demoProgress?: number
+  /** 录制航线已循环轮次 */
+  demoLoop?: number
 }
 
 export interface SeiStartResponse {
@@ -46,9 +52,13 @@ export interface StartSeiPayload {
   droneSn?: string
   dockSn?: string
   payloadIndex?: string
+  /** true：使用后端内置录制航线模拟 SEI / OSD，不依赖模拟器码流 */
+  demo?: boolean
 }
 
 export interface SeiTelemetry {
+  /** true 表示本条为演示回放数据（录制航线） */
+  demo?: boolean
   cameraYaw?: number
   cameraPitch?: number
   cameraRoll?: number
@@ -68,10 +78,10 @@ export interface SeiTelemetry {
   poseYaw?: number
   posePitch?: number
   poseRoll?: number
-  poseSource?: 'sei' | 'osd'
+  poseSource?: 'sei' | 'osd' | 'demo'
   hFovDeg?: number
   vFovDeg?: number
-  fovSource?: 'sei' | 'osd-zoom' | 'default'
+  fovSource?: 'sei' | 'osd-zoom' | 'default' | 'demo'
   zoomFactor?: number
   originLat?: number
   originLng?: number
@@ -98,6 +108,7 @@ export interface SeiTelemetry {
 }
 
 export interface OsdTelemetry {
+  demo?: boolean
   location?: {
     latitude: number
     longitude: number
@@ -146,12 +157,15 @@ export type SeiSocketMessage =
       intervalMs: number
       /** true 表示码流中没有 SEI，本条位姿/FOV 由 OSD 推算 */
       fallback?: boolean
+      /** true 表示本条由内置录制航线模拟 */
+      demo?: boolean
       data: SeiTelemetry
     }
   | {
       type: 'osd'
       sentAt: number
       intervalMs: number
+      demo?: boolean
       data: OsdTelemetry
       session: SeiSessionStatus
     }

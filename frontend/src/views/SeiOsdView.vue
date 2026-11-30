@@ -136,6 +136,9 @@ const poseSource = computed(() => {
   if (sei.value.poseSource === 'osd') {
     return 'OSD 降级'
   }
+  if (sei.value.poseSource === 'demo') {
+    return '录制回放'
+  }
   return '--'
 })
 const poseSourceTone = computed(() => {
@@ -153,6 +156,9 @@ const fovSource = computed(() => {
   }
   if (sei.value.fovSource === 'osd-zoom') {
     return 'OSD 倍率推算'
+  }
+  if (sei.value.fovSource === 'demo') {
+    return '录制回放'
   }
   return '默认广角'
 })
@@ -197,6 +203,17 @@ const banner = computed<{ tone: string; title: string; text: string } | null>(()
       tone: 'error',
       title: 'Cesium 场景加载失败',
       text: sceneError.value || '请检查 Cesium 资源是否可访问。',
+    }
+  }
+  if (session.value?.active && session.value.demo) {
+    const progress = Math.round((session.value.demoProgress ?? 0) * 100)
+    const loop = (session.value.demoLoop ?? 0) + 1
+    return {
+      tone: 'good',
+      title: '演示回放 · 内置录制航线',
+      text:
+        '模拟器码流不含 SEI，正在用录制航线模拟推送（SEI 10 Hz / OSD 0.5 Hz），' +
+        `Cesium 在卫星底图上回放飞机位姿与视锥。第 ${loop} 轮 ${progress}%。`,
     }
   }
   if (!session.value?.active) {
@@ -380,6 +397,35 @@ async function startSession() {
   }
 }
 
+/** 模拟器码流不含 SEI：用后端内置录制航线模拟 SEI / OSD 推送。 */
+async function startDemo() {
+  if (sessionBusy.value) {
+    return
+  }
+  sessionBusy.value = true
+  sessionError.value = ''
+  try {
+    const response = await startSei({
+      droneSn: DEFAULT_DRONE_SN,
+      dockSn: DEFAULT_GATEWAY_SN,
+      demo: true,
+    })
+    session.value = response.session
+    if (!response.success) {
+      sessionError.value = response.message || '演示回放启动失败'
+    }
+    didFly = false
+    trail.length = 0
+    if (trailEntity) {
+      trailEntity.polyline.positions = []
+    }
+  } catch (error) {
+    sessionError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    sessionBusy.value = false
+  }
+}
+
 async function stopSession() {
   if (sessionBusy.value) {
     return
@@ -441,6 +487,62 @@ function addPoint(color: any, size: number): any {
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     },
   })
+}
+
+/**
+ * 卫星底图：优先 Esri World Imagery（WGS84/Web 墨卡托，与 SEI 坐标对齐），
+ * 连续失败时退回高德卫星瓦片；两者都不可用时保留深色地球，不影响视锥绘制。
+ */
+function addSatelliteImagery() {
+  if (!viewer || !cesium) {
+    return
+  }
+  const layers = viewer.imageryLayers
+  const tilingScheme = new cesium.WebMercatorTilingScheme()
+
+  const addGaode = () => {
+    try {
+      const provider = new cesium.UrlTemplateImageryProvider({
+        url: 'https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}',
+        subdomains: ['1', '2', '3', '4'],
+        tilingScheme,
+        maximumLevel: 18,
+        credit: 'AutoNavi',
+      })
+      layers.addImageryProvider(provider)
+      viewer?.scene.requestRender()
+    } catch (error) {
+      console.warn('[SEI] 高德卫星底图不可用', error)
+    }
+  }
+
+  try {
+    const provider = new cesium.UrlTemplateImageryProvider({
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      tilingScheme,
+      maximumLevel: 19,
+      credit: 'Esri World Imagery',
+    })
+    const layer = layers.addImageryProvider(provider)
+    let failures = 0
+    provider.errorEvent.addEventListener(() => {
+      failures += 1
+      if (failures !== 6) {
+        return
+      }
+      console.warn('[SEI] Esri 卫星底图连续失败，切换高德卫星')
+      try {
+        layers.remove(layer, true)
+      } catch {
+        // 图层已移除
+      }
+      addGaode()
+    })
+    viewer.scene.requestRender()
+  } catch (error) {
+    console.warn('[SEI] Esri 卫星底图初始化失败，切换高德卫星', error)
+    addGaode()
+  }
 }
 
 function createSceneEntities() {
@@ -546,16 +648,7 @@ async function initScene() {
       viewer.cesiumWidget.creditContainer.style.display = 'none'
     }
 
-    const imageryUrl = cesium.buildModuleUrl('Assets/Textures/NaturalEarthII')
-    try {
-      const provider =
-        typeof cesium.TileMapServiceImageryProvider?.fromUrl === 'function'
-          ? await cesium.TileMapServiceImageryProvider.fromUrl(imageryUrl)
-          : new cesium.TileMapServiceImageryProvider({ url: imageryUrl })
-      viewer.imageryLayers.addImageryProvider(provider)
-    } catch {
-      // 离线底图不可用时保留深色地球，不影响三维视锥绘制
-    }
+    addSatelliteImagery()
 
     createSceneEntities()
     viewer.scene.requestRender()
@@ -869,9 +962,18 @@ onUnmounted(() => {
           type="button"
           class="sei-primary-button"
           :disabled="sessionBusy"
+          @click="startDemo"
+        >
+          {{ sessionBusy ? '准备中…' : '播放演示 SEI' }}
+        </button>
+        <button
+          v-if="!session?.active"
+          type="button"
+          class="sei-ghost-button"
+          :disabled="sessionBusy"
           @click="startSession"
         >
-          {{ sessionBusy ? '订阅中…' : '开始订阅' }}
+          {{ sessionBusy ? '连接中…' : '真实订阅' }}
         </button>
         <button
           v-else
@@ -880,7 +982,7 @@ onUnmounted(() => {
           :disabled="sessionBusy"
           @click="stopSession"
         >
-          {{ sessionBusy ? '停止中…' : '停止订阅' }}
+          {{ sessionBusy ? '停止中…' : session?.demo ? '停止演示' : '停止订阅' }}
         </button>
       </div>
     </header>
@@ -986,6 +1088,13 @@ onUnmounted(() => {
               <dt>最后 FOV</dt>
               <dd>{{ secondsText(fovAge) }} 前</dd>
             </div>
+            <div v-if="session?.demo">
+              <dt>演示进度</dt>
+              <dd>
+                第 {{ (session.demoLoop ?? 0) + 1 }} 轮 ·
+                {{ Math.round((session.demoProgress ?? 0) * 100) }}%
+              </dd>
+            </div>
           </dl>
 
           <div class="sei-rate">
@@ -1015,8 +1124,10 @@ onUnmounted(() => {
             </select>
           </label>
           <p class="sei-hint">
-            直播通道：{{ session?.liveStarted ? 'WHEP 已拉起' : '未拉起' }} ·
-            当前负载 {{ session?.payloadIndex || '--' }}
+            直播通道：{{
+              session?.demo ? '演示回放（模拟）' : session?.liveStarted ? 'WHEP 已拉起' : '未拉起'
+            }}
+            · 当前负载 {{ session?.payloadIndex || '--' }}
           </p>
           <p class="sei-hint">
             SEI 通常由主云台相机（99-0-0）下发；切换负载需先停止订阅，再重新开始。

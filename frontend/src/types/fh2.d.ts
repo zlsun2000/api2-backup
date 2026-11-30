@@ -106,6 +106,12 @@ export interface WaylineEditorError {
   data?: unknown
 }
 
+/** `WaylineEditor.getMap()` 返回的地图句柄（SDK 只暴露了 recenter 与 raw）。 */
+export interface WaylineEditorMapHandle {
+  recenter(position: WaylineMapPosition): void | Promise<void>
+  readonly raw?: unknown
+}
+
 export interface WaylineEditorInstance {
   loadMap(container?: HTMLElement | string, position?: WaylineMapPosition): Promise<void>
   mount(container: HTMLElement): void
@@ -122,7 +128,7 @@ export interface WaylineEditorInstance {
   off(event: string, callback: (data: unknown) => void): void
   showDeviceTopo(sns: string[]): void
   setTheme(theme: Record<string, string>): void
-  getMap(): Promise<unknown>
+  getMap(): Promise<WaylineEditorMapHandle | null>
 }
 
 export interface WaylineEditorConstructor {

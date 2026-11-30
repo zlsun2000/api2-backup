@@ -132,6 +132,16 @@ public class SeiOsdService {
     private volatile Double latestCameraZoom;
     private volatile Double latestPayloadZoom;
 
+    /** 演示回放：内置录制航线，按 10 Hz 模拟 SEI、2 秒模拟 OSD。 */
+    private volatile boolean demoActive;
+    private volatile SeiDemoTrack demoTrack;
+    private volatile Geo demoOrigin;
+    private volatile long demoStartedAt;
+    private volatile long demoLoop;
+    private volatile long lastDemoSeiAt;
+    private volatile long lastDemoOsdAt;
+    private volatile long demoStatusAt;
+
     public SeiOsdService(
             DashboardService dashboardService,
             SeiSocketHub socketHub,
@@ -160,6 +170,9 @@ public class SeiOsdService {
     }
 
     public synchronized SeiModels.StartResponse start(SeiModels.StartRequest request) {
+        if (request != null && Boolean.TRUE.equals(request.demo())) {
+            return startDemo(request);
+        }
         String requestedDrone = trimToNull(request == null ? null : request.droneSn());
         String requestedDock = trimToNull(request == null ? null : request.dockSn());
         String requestedPayload = trimToNull(request == null ? null : request.payloadIndex());
@@ -232,6 +245,76 @@ public class SeiOsdService {
         );
     }
 
+    /**
+     * 演示回放：模拟器码流不含 SEI 时，用内置录制航线模拟 ArSeiInfo / FovSeiInfo，
+     * 经同一 WebSocket 通道按 SEI 节奏推送，前端 Cesium 场景在卫星底图上回放。
+     */
+    private SeiModels.StartResponse startDemo(SeiModels.StartRequest request) {
+        stopInternal();
+
+        String requestedDrone = trimToNull(request.droneSn());
+        String requestedDock = trimToNull(request.dockSn());
+        String resolvedDrone = requestedDrone == null ? DEFAULT_DRONE_SN : requestedDrone;
+        String resolvedDock = requestedDock == null ? DEFAULT_DOCK_SN : requestedDock;
+
+        Geo origin = resolveDemoOrigin(resolvedDock, resolvedDrone);
+        SeiDemoTrack track = new SeiDemoTrack();
+
+        droneSn = resolvedDrone;
+        dockSn = resolvedDock;
+        payloadIndex = "99-0-0";
+        availablePayloads = List.of("99-0-0 · RECORDED · demo");
+        demoTrack = track;
+        demoOrigin = origin;
+        active = true;
+        liveStarted = true;
+        demoActive = true;
+        error = null;
+        startedAt = System.currentTimeMillis();
+        demoStartedAt = startedAt;
+        demoLoop = 0;
+        lastDemoSeiAt = 0;
+        lastDemoOsdAt = 0;
+        demoStatusAt = 0;
+        lastSeiAt = startedAt;
+        lastFovAt = startedAt;
+        lastOsdAt = startedAt;
+        lastSeiSentAt = 0;
+        lastOsdSentAt = 0;
+        lastFrameAt = startedAt;
+        seiCount.set(0);
+        fovCount.set(0);
+        osdBroadcastCount.set(0);
+        liveFrameCount.set(0);
+        seiNalCount.set(0);
+        seiNalPreview = null;
+        message = "演示回放：内置录制航线 " + track.sampleCount() + " 帧 / "
+                + (track.durationMs() / 1000) + " 秒，模拟 SEI 10 Hz、OSD 0.5 Hz";
+        statusDirty.set(true);
+        broadcastStatus();
+        log.info("SEI 演示回放已启动：origin={},{}（{}），帧数={}",
+                origin.lat(), origin.lng(), origin.source(), track.sampleCount());
+        return new SeiModels.StartResponse(
+                java.time.Instant.now().toString(), true, message, status());
+    }
+
+    private Geo resolveDemoOrigin(String dock, String drone) {
+        DashboardService.LatestPosition dockPosition = dashboardService.latestPosition(dock);
+        if (dockPosition != null
+                && validCoordinate(dockPosition.latitude(), dockPosition.longitude())) {
+            return new Geo(dockPosition.latitude(), dockPosition.longitude(),
+                    dockPosition.height(), dockPosition.source());
+        }
+        DashboardService.LatestPosition dronePosition = dashboardService.latestPosition(drone);
+        if (dronePosition != null
+                && validCoordinate(dronePosition.latitude(), dronePosition.longitude())) {
+            return new Geo(dronePosition.latitude(), dronePosition.longitude(),
+                    dronePosition.height(), dronePosition.source());
+        }
+        // 底座尚未上报定位时，退到深圳演示坐标，保证离线也能演示。
+        return new Geo(114.0579, 22.5431, 0, "demo-fallback");
+    }
+
     public synchronized SeiModels.StatusResponse stop() {
         stopInternal();
         message = "已停止直播与 SEI / OSD 订阅";
@@ -244,11 +327,18 @@ public class SeiOsdService {
     }
 
     public SeiModels.SessionStatus status() {
-        Double hFov = hFovDeg(latestFov);
-        Double vFov = vFovDeg(latestFov);
+        boolean demo = demoActive;
+        SeiDemoTrack track = demoTrack;
+        Double hFov = demo ? SeiDemoTrack.H_FOV_DEG : hFovDeg(latestFov);
+        Double vFov = demo ? SeiDemoTrack.V_FOV_DEG : vFovDeg(latestFov);
         Double focalMm = latestFov == null || latestFov.getCurActualFocalLength() <= 0
                 ? null
                 : latestFov.getCurActualFocalLength() / 1000.0;
+        double demoProgress = 0.0;
+        if (demo && track != null && track.durationMs() > 0) {
+            long elapsed = Math.max(0, System.currentTimeMillis() - demoStartedAt);
+            demoProgress = (double) Math.floorMod(elapsed, track.durationMs()) / track.durationMs();
+        }
         return new SeiModels.SessionStatus(
                 active,
                 liveStarted,
@@ -271,11 +361,14 @@ public class SeiOsdService {
                 hFov,
                 vFov,
                 focalMm,
-                seiNonZero(),
+                demo || seiNonZero(),
                 liveFrameCount.get(),
                 seiNalCount.get(),
                 seiNalPreview,
-                lastFrameAt
+                lastFrameAt,
+                demo,
+                demoProgress,
+                demo ? demoLoop : 0
         );
     }
 
@@ -703,6 +796,10 @@ public class SeiOsdService {
         if (shuttingDown.get() || !active) {
             return;
         }
+        if (demoActive) {
+            tickDemo();
+            return;
+        }
         try {
             if (statusDirty.getAndSet(false)) {
                 broadcastStatus();
@@ -729,6 +826,177 @@ public class SeiOsdService {
         } catch (Exception failure) {
             log.debug("SEI / OSD 广播异常：{}", shortMessage(failure));
         }
+    }
+
+    /** 演示回放调度：按 10 Hz 推 SEI、按 2 秒推 OSD，并每秒刷新一次会话状态。 */
+    private void tickDemo() {
+        SeiDemoTrack track = demoTrack;
+        Geo origin = demoOrigin;
+        if (track == null || origin == null) {
+            return;
+        }
+        try {
+            long now = System.currentTimeMillis();
+            long elapsed = Math.max(0, now - demoStartedAt);
+            long loop = elapsed / track.durationMs();
+            if (loop != demoLoop) {
+                demoLoop = loop;
+                statusDirty.set(true);
+            }
+            SeiDemoTrack.Sample sample = track.sampleAt(elapsed);
+            if (lastDemoSeiAt == 0
+                    || now - lastDemoSeiAt >= SeiDemoTrack.SAMPLE_INTERVAL_MS - 10) {
+                broadcastDemoSei(sample, origin, now);
+                lastDemoSeiAt = now;
+            }
+            if (lastDemoOsdAt == 0 || now - lastDemoOsdAt >= OSD_BROADCAST_INTERVAL_MILLIS) {
+                broadcastDemoOsd(sample, origin, now, elapsed);
+                lastDemoOsdAt = now;
+            }
+            if (now - demoStatusAt >= 1_000) {
+                demoStatusAt = now;
+                statusDirty.set(true);
+            }
+            if (statusDirty.getAndSet(false)) {
+                broadcastStatus();
+            }
+        } catch (Exception failure) {
+            log.debug("SEI 演示回放推送异常：{}", shortMessage(failure));
+        }
+    }
+
+    private void broadcastDemoSei(SeiDemoTrack.Sample sample, Geo origin, long now) {
+        Map<String, Object> message = new LinkedHashMap<>();
+        message.put("type", "sei");
+        message.put("fallback", false);
+        message.put("demo", true);
+        message.put("sentAt", now);
+        message.put("intervalMs", lastSeiSentAt <= 0 ? 0 : now - lastSeiSentAt);
+        message.put("data", buildDemoSeiData(sample, origin, now));
+        lastSeiSentAt = now;
+        lastSeiAt = now;
+        lastFovAt = now;
+        seiCount.incrementAndGet();
+        fovCount.incrementAndGet();
+        broadcast(message);
+    }
+
+    private void broadcastDemoOsd(SeiDemoTrack.Sample sample, Geo origin, long now, long elapsed) {
+        Map<String, Object> message = new LinkedHashMap<>();
+        message.put("type", "osd");
+        message.put("demo", true);
+        message.put("sentAt", now);
+        message.put("intervalMs", lastOsdSentAt <= 0 ? 0 : now - lastOsdSentAt);
+        message.put("data", buildDemoOsdData(sample, origin, now, elapsed));
+        message.put("session", status());
+        lastOsdSentAt = now;
+        lastOsdAt = now;
+        osdBroadcastCount.incrementAndGet();
+        broadcast(message);
+    }
+
+    private Map<String, Object> buildDemoSeiData(SeiDemoTrack.Sample sample, Geo origin, long now) {
+        Geo position = offsetToGeo(origin, sample.east(), sample.north(), sample.up());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("demo", true);
+        data.put("cameraYaw", sample.gimbalYawDeg());
+        data.put("cameraPitch", sample.gimbalPitchDeg());
+        data.put("cameraRoll", sample.gimbalRollDeg());
+        data.put("poseYaw", sample.gimbalYawDeg());
+        data.put("posePitch", sample.gimbalPitchDeg());
+        data.put("poseRoll", sample.gimbalRollDeg());
+        data.put("poseSource", "demo");
+        data.put("hFovDeg", SeiDemoTrack.H_FOV_DEG);
+        data.put("vFovDeg", SeiDemoTrack.V_FOV_DEG);
+        data.put("fovSource", "demo");
+        data.put("zoomFactor", 1.0);
+        data.put("originLat", origin.lat());
+        data.put("originLng", origin.lng());
+        data.put("originHeight", origin.height());
+        data.put("originSource", origin.source());
+        data.put("cameraLat", position.lat());
+        data.put("cameraLng", position.lng());
+        data.put("cameraHeight", position.height());
+        data.put("positionSource", "demo-track");
+        data.put("aircraftLat", position.lat());
+        data.put("aircraftLng", position.lng());
+        data.put("aircraftHeight", sample.up());
+        data.put("aircraftElevation", origin.height());
+        data.put("aircraftHeading", sample.headingDeg());
+        data.put("aircraftPitch", 0.0);
+        data.put("aircraftRoll", 0.0);
+        data.put("gimbalPayloadIndex", "99-0-0");
+        data.put("gimbalYaw", sample.gimbalYawDeg());
+        data.put("gimbalPitch", sample.gimbalPitchDeg());
+        data.put("gimbalRoll", sample.gimbalRollDeg());
+        data.put("seiUpdatedAt", now);
+        data.put("fovUpdatedAt", now);
+        data.put("osdUpdatedAt", lastOsdAt);
+        return data;
+    }
+
+    private Map<String, Object> buildDemoOsdData(
+            SeiDemoTrack.Sample sample, Geo origin, long now, long elapsed) {
+        Geo position = offsetToGeo(origin, sample.east(), sample.north(), sample.up());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("demo", true);
+
+        Map<String, Object> location = new LinkedHashMap<>();
+        location.put("latitude", position.lat());
+        location.put("longitude", position.lng());
+        location.put("height", sample.up());
+        location.put("elevation", origin.height());
+        data.put("location", location);
+
+        Map<String, Object> attitude = new LinkedHashMap<>();
+        attitude.put("heading", sample.headingDeg());
+        attitude.put("pitch", 0.0);
+        attitude.put("roll", 0.0);
+        data.put("attitude", attitude);
+
+        Map<String, Object> gimbal = new LinkedHashMap<>();
+        gimbal.put("payloadIndex", "99-0-0");
+        gimbal.put("yaw", sample.gimbalYawDeg());
+        gimbal.put("pitch", sample.gimbalPitchDeg());
+        gimbal.put("roll", sample.gimbalRollDeg());
+        data.put("gimbal", gimbal);
+
+        Map<String, Object> mode = new LinkedHashMap<>();
+        mode.put("name", "DEMO_REPLAY");
+        mode.put("value", 0);
+        data.put("mode", mode);
+
+        long minutes = elapsed / 60_000;
+        Map<String, Object> battery = new LinkedHashMap<>();
+        battery.put("capacityPercent", Math.max(20, 95 - (int) Math.min(70, minutes)));
+        battery.put("remainFlightTime", Math.max(5, 35 - minutes));
+        battery.put("returnHomePower", 25);
+        battery.put("landingPower", 15);
+        data.put("battery", battery);
+
+        Map<String, Object> speed = new LinkedHashMap<>();
+        speed.put("horizontal", sample.horizontalSpeed());
+        speed.put("vertical", sample.verticalSpeed());
+        data.put("speed", speed);
+
+        Map<String, Object> dock = new LinkedHashMap<>();
+        dock.put("latitude", origin.lat());
+        dock.put("longitude", origin.lng());
+        dock.put("height", origin.height());
+        dock.put("heading", 0.0);
+        data.put("dock", dock);
+
+        data.put("zoomFactor", 1.0);
+        data.put("updatedAt", now);
+        return data;
+    }
+
+    private Geo offsetToGeo(Geo origin, double east, double north, double up) {
+        double latitudeRad = Math.toRadians(origin.lat());
+        double latitude = origin.lat() + (north / EARTH_RADIUS_M) * (180.0 / Math.PI);
+        double longitude = origin.lng()
+                + (east / (EARTH_RADIUS_M * Math.cos(latitudeRad))) * (180.0 / Math.PI);
+        return new Geo(latitude, longitude, origin.height() + up, "demo-track");
     }
 
     private void broadcastSei(boolean fallback) {
@@ -1102,6 +1370,14 @@ public class SeiOsdService {
         latestDockLocation = null;
         latestCameraZoom = null;
         latestPayloadZoom = null;
+        demoActive = false;
+        demoTrack = null;
+        demoOrigin = null;
+        demoStartedAt = 0;
+        demoLoop = 0;
+        lastDemoSeiAt = 0;
+        lastDemoOsdAt = 0;
+        demoStatusAt = 0;
         seiDirty.set(false);
         osdDirty.set(false);
         statusDirty.set(false);

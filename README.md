@@ -347,16 +347,16 @@ http://47.119.187.177/paasjs-demo/sdk-runtime/cesium/Cesium.js
 
 | 接口 / 地址 | 说明 |
 | --- | --- |
-| `POST /api/sei/start` | 启动直播并订阅 SEI / OSD，可传 `droneSn`、`dockSn`、`payloadIndex` |
+| `POST /api/sei/start` | 启动直播并订阅 SEI / OSD，可传 `droneSn`、`dockSn`、`payloadIndex`；传 `demo:true` 改为内置录制航线演示回放 |
 | `POST /api/sei/stop` | 停止订阅并释放全部 listenId |
 | `GET /api/sei/status` | 会话状态、回调计数、码流帧数与 SEI NAL 计数、FOV / 倍率 |
 | `ws://<host>:9090/ws/sei` | 前端 WebSocket，消息类型 `sei` / `osd` / `status` |
 
 WebSocket 消息：
 
-- `sei`：相机位姿（`poseYaw/posePitch/poseRoll`）、来源（`poseSource=sei|osd`）、FOV（`hFovDeg/vFovDeg`）、来源（`fovSource=sei|osd-zoom|default`）、飞机/相机坐标；`fallback=true` 表示码流暂无 SEI，本条由 OSD 推算；
+- `sei`：相机位姿（`poseYaw/posePitch/poseRoll`）、来源（`poseSource=sei|osd|demo`）、FOV（`hFovDeg/vFovDeg`）、来源（`fovSource=sei|osd-zoom|default|demo`）、飞机/相机坐标；`fallback=true` 表示码流暂无 SEI，本条由 OSD 推算；`demo=true` 表示本条来自内置录制航线；
 - `osd`：飞机位置与姿态、云台、模式、电量、速度、机场坐标，`intervalMs` 用于频率对照；
-- `status`：会话状态与回调计数。
+- `status`：会话状态与回调计数；演示回放时另带 `demo`、`demoProgress`（本轮 0–1）、`demoLoop`（已循环轮次）。
 
 ### 直播协议桥
 
@@ -370,7 +370,8 @@ live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 
 ### 前端可视化
 
-- Cesium `Viewer` 使用离线 NaturalEarthII 底图，程序化绘制机身、四臂与旋翼；
+- Cesium `Viewer` 默认关闭内置底图，按优先级加载卫星瓦片：先 Esri World Imagery（WGS84 / Web 墨卡托，与 SEI 经纬度严格对齐），连续 6 次瓦片请求失败或 provider 构造异常时自动回退高德卫星（GCJ-02，存在偏移但可用），两者都失败保留深色地球；卫星层通过 `UrlTemplateImageryProvider` + `WebMercatorTilingScheme` 加载，`baseLayer:false` 避免叠加低分辨率离线地图；
+- 程序化绘制机身、四臂与旋翼；
 - 相机三轴：前向红、右向绿、上向蓝，长度 9 m；
 - 视锥：由 `poseYaw/posePitch/poseRoll` 与 `hFovDeg/vFovDeg` 计算 NED→ENU 方向，4 条棱边 + 远平面闭环，长度可在 20–220 m 调整；
 - 贴地四边形：以相机高度对四条视锥射线与地面求交，至少 3 个交点时绘制半透明多边形；
@@ -383,12 +384,25 @@ live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 
 为便于定位“回调为 0”的原因，后端通过 `subscribeLiveStream` 统计原始码流帧数与 NAL 类型：`frameCount` 为收到的帧数，`seiNalCount` 为检测到的 H.264 SEI NAL（类型 6）数量，`seiNalPreview` 保留首个 SEI NAL 的十六进制前缀。当前模拟器（模拟O4N7 / 模拟JGOR）的 WHEP 码流实测持续收到帧（约 20 fps），但 NAL 类型只有 5/7/8（IDR/SPS/PPS），`seiNalCount=0`，因此 `ArSeiInfo` / `FovSeiInfo` 不会回调；此时 SEI 降级数据中的位姿、FOV 仍为非零，界面和诊断字段会明确标注来源。
 
+### 演示回放（录制航线）
+
+模拟器码流不含 SEI NAL，真实订阅无法产生 `ArSeiInfo` / `FovSeiInfo` 回调。为完整演示“卫星底图 + SEI 位姿 + 视锥”，后端内置一条**确定性录制航线**（`SeiDemoTrack`），不依赖任何码流：
+
+- 轨迹：围绕机场基准点（默认取 `DashboardService` 最近一次机场 OSD 坐标，缺失时依次回退无人机坐标、深圳兜底）的椭圆巡线，东西半径 320 m、南北半径 220 m、相对机场高 100 m 上下摆动 ±12 m，机头沿切线、云台相对机头前视 12°、俯仰 −42°±8°，100 ms 采样，共 1200 帧 / 120 秒循环；
+- 推送：`SeiOsdService` 每 100 ms 包装一帧 `sei`（约 10 Hz），每 2 秒包装一帧 `osd`（模式 `DEMO_REPLAY`，电量/速度/机场坐标齐全），每秒刷新一次 `status`；
+- 兼容：演示会话走独立计时器，不触碰真实 SDK 订阅；`POST /api/sei/stop` 可立即退出演示并恢复真实链路；
+- 前端：`/sei-osd` 顶栏「播放演示 SEI」一键启动，banner 显示“第 N 轮 X%”，SEI 面板来源标注「录制回放」，Cesium 在卫星底图上同步回放飞机、三轴、视锥、贴地四边形与轨迹。
+
 ### 验收
 
 ```bash
+# 真实订阅（模拟器无 SEI 时为 OSD 降级合成）
 curl -s -X POST http://47.119.187.177:9090/api/sei/start
 curl -s http://47.119.187.177:9090/api/sei/status
-# 观察 sei / osd 消息类型、intervalMs 与 poseSource / fovSource
+# 演示回放
+curl -s -X POST http://47.119.187.177:9090/api/sei/start -H 'Content-Type: application/json' -d '{"demo":true}'
+curl -s http://47.119.187.177:9090/api/sei/status   # demo=true, demoProgress, demoLoop
+# 观察 sei / osd 消息类型、intervalMs 与 poseSource / fovSource（demo 时为 demo）
 ```
 
 ## AI Agent

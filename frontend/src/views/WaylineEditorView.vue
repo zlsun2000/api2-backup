@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
+  DEFAULT_GATEWAY_SN,
   FH2_FRONT_HOST,
   FH2_SERVER_HOST,
   WAYLINE_API_BASE,
@@ -17,6 +18,7 @@ import type {
   WaylineEditorError,
   WaylineEditorInstance,
   WaylineEditorOptions,
+  WaylineMapPosition,
 } from '../types/fh2'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
@@ -47,6 +49,12 @@ let initializing: Promise<WaylineEditorInstance> | null = null
 let disposed = false
 let toastTimer: number | null = null
 let beforeUnloadHandler: ((event: BeforeUnloadEvent) => void) | null = null
+/** 已获取到的机场位置，用于新建航线时把地图对准机场。 */
+let dockFocus: WaylineMapPosition | null = null
+let dockTopoLoaded = false
+let dockFocusTimer: number | null = null
+/** 已经在编辑某条航线时不要再把地图拉回机场。 */
+let waylineRendered = false
 
 const filteredWaylines = computed(() => {
   const query = keyword.value.trim().toLowerCase()
@@ -171,6 +179,168 @@ function backToLibrary() {
   void loadLibrary()
 }
 
+interface TopoDeviceState {
+  latitude?: number
+  longitude?: number
+  height?: number
+}
+
+interface TopoParent {
+  device_sn?: string
+  device_online_status?: boolean
+  device_model?: { class?: string; domain?: string } | null
+  device_state?: TopoDeviceState | null
+}
+
+interface TopoGroup {
+  parents?: TopoParent[] | null
+}
+
+/** domain=3 为机场，class 也可能给出 dock/airport。 */
+function isDockDevice(parent: TopoParent): boolean {
+  const model = parent.device_model ?? {}
+  const modelClass = typeof model.class === 'string' ? model.class.toLowerCase() : ''
+  return model.domain === '3' || modelClass.includes('dock') || modelClass.includes('airport')
+}
+
+/** 从 device_state 里读出机场经纬度；无有效坐标的设备直接跳过。 */
+function readDockPosition(parent: TopoParent): WaylineMapPosition | null {
+  const state = parent.device_state
+  const latitude = state?.latitude
+  const longitude = state?.longitude
+  if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+    return null
+  }
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    return null
+  }
+  if (latitude === 0 && longitude === 0) {
+    return null
+  }
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    return null
+  }
+  const position: WaylineMapPosition = { longitude, latitude }
+  const height = state?.height
+  if (typeof height === 'number' && Number.isFinite(height) && height > -500 && height < 9000) {
+    position.height = height
+  }
+  return position
+}
+
+/**
+ * 从拓扑分组里挑出全部机场 SN，并给出一个用于定位的机场坐标。
+ * 优先使用在线机场；离线机场只用于地图展示，不作为默认视野。
+ */
+function collectDockTopo(list: unknown[]): { sns: string[]; focus: WaylineMapPosition | null } {
+  const sns = new Set<string>()
+  let onlineFocus: WaylineMapPosition | null = null
+  let anyFocus: WaylineMapPosition | null = null
+  for (const item of list) {
+    if (!item || typeof item !== 'object') {
+      continue
+    }
+    const parents = (item as TopoGroup).parents
+    if (!Array.isArray(parents)) {
+      continue
+    }
+    for (const parent of parents) {
+      if (!parent || !isDockDevice(parent)) {
+        continue
+      }
+      if (parent.device_sn) {
+        sns.add(parent.device_sn)
+      }
+      const position = readDockPosition(parent)
+      if (!position) {
+        continue
+      }
+      anyFocus ??= position
+      if (parent.device_online_status && !onlineFocus) {
+        onlineFocus = position
+      }
+    }
+  }
+  return { sns: [...sns], focus: onlineFocus ?? anyFocus }
+}
+
+/**
+ * 拉取全量设备拓扑，把地图上展示的设备切换为所有机场，并缓存机场坐标。
+ * 失败时保留构造时传入的默认机场 SN，不影响航线编辑。
+ */
+async function syncDockTopo(instance: WaylineEditorInstance, force = false): Promise<boolean> {
+  if (dockTopoLoaded && !force) {
+    return true
+  }
+  const EditorClass = window.WaylineEditor
+  if (!EditorClass?.getTopoList) {
+    return false
+  }
+  try {
+    const list = await EditorClass.getTopoList()
+    if (disposed || editor !== instance) {
+      return false
+    }
+    const { sns, focus } = collectDockTopo(Array.isArray(list) ? list : [])
+    if (sns.length) {
+      instance.showDeviceTopo(sns)
+    }
+    dockFocus = focus
+    dockTopoLoaded = true
+    return true
+  } catch (error) {
+    console.warn('[WaylineEditor] 拉取机场拓扑失败，保留默认机场', error)
+    return false
+  }
+}
+
+/** 把地图相机对准机场，方便以机场为基准规划航线。 */
+async function focusOnDock(instance: WaylineEditorInstance): Promise<boolean> {
+  const position = dockFocus
+  if (!position) {
+    return false
+  }
+  try {
+    const map = await instance.getMap()
+    if (!map?.recenter || disposed || editor !== instance) {
+      return false
+    }
+    await map.recenter({ ...position })
+    return true
+  } catch (error) {
+    console.warn('[WaylineEditor] 地图定位到机场失败', error)
+    return false
+  }
+}
+
+/** 进入创建模式后等布局稳定再把视野移到机场。 */
+function scheduleDockFocus(instance: WaylineEditorInstance, delay = 600) {
+  if (dockFocusTimer !== null) {
+    window.clearTimeout(dockFocusTimer)
+  }
+  dockFocusTimer = window.setTimeout(() => {
+    dockFocusTimer = null
+    void focusOnDock(instance)
+  }, delay)
+}
+
+/** 顶部“定位机场”按钮：手动把视野拉回机场。 */
+async function locateDock() {
+  const instance = editor
+  if (!instance) {
+    return
+  }
+  if (!dockFocus) {
+    await syncDockTopo(instance, true)
+  }
+  if (!dockFocus) {
+    showToast('info', '暂未获取到机场位置，请稍后重试')
+    return
+  }
+  const focused = await focusOnDock(instance)
+  showToast(focused ? 'info' : 'error', focused ? '已定位到机场' : '定位机场失败')
+}
+
 async function createEditor(): Promise<WaylineEditorInstance> {
   status.value = 'loading'
   errorMessage.value = ''
@@ -211,6 +381,13 @@ async function createEditor(): Promise<WaylineEditorInstance> {
           serverUrl: FH2_SERVER_HOST,
           featureGateway: [],
         },
+        // 在编辑地图上显示机场（dock）位置与拓扑连线，方便以机场为基准规划航线。
+        // 挂载后会再调用 getTopoList() 换成环境中全部机场的 SN。
+        topo: {
+          snList: [DEFAULT_GATEWAY_SN],
+          pollMs: 15_000,
+          showFullTopo: true,
+        },
       },
       oss: { objectKeyPrefix: 'cangqiong_starlink' },
       locale: { language: 'zh' },
@@ -241,6 +418,12 @@ async function createEditor(): Promise<WaylineEditorInstance> {
     instance.mount(mountTarget)
     editorReady.value = true
     status.value = 'ready'
+    // 默认视野对准机场；若用户正在打开某条已有航线，则保持航线自身的视野。
+    void syncDockTopo(instance).then((loaded) => {
+      if (loaded && !waylineRendered) {
+        void focusOnDock(instance)
+      }
+    })
     return instance
   } catch (error) {
     if (editor) {
@@ -297,7 +480,18 @@ async function createWayline() {
   setDirty(false)
   try {
     const instance = await ensureEditor()
-    const result = await instance.create({ centerPoint: SHENZHEN })
+    if (!dockFocus) {
+      await syncDockTopo(instance)
+    }
+    // centerPoint 的 height 会被 SDK 当作起飞基准高度（默认航高 = 该高度 + 100），
+    // 因此只传经纬度，让 SDK 自行取地形高程，避免默认航高被写成 5000+ 米。
+    const centerPoint = dockFocus
+      ? { longitude: dockFocus.longitude, latitude: dockFocus.latitude }
+      : { longitude: SHENZHEN.longitude, latitude: SHENZHEN.latitude }
+    // create() 会一直挂起到保存/取消，因此先拿到 Promise 再定位机场。
+    const creation = instance.create({ centerPoint })
+    scheduleDockFocus(instance)
+    const result = await creation
     currentWaylineId.value = result.waylineId
     currentWaylineName.value = '新建航线'
     showToast('success', `航线创建成功：${result.waylineId}`)
@@ -325,6 +519,7 @@ async function editWayline(item: WaylineSummary) {
   libraryOpen.value = false
   try {
     const instance = await ensureEditor()
+    waylineRendered = true
     instance.render('edit', {
       waylineId: item.id,
       defaultPosition: DEFAULT_CAMERA,
@@ -348,6 +543,7 @@ async function editFromQuery() {
   libraryOpen.value = false
   try {
     const instance = await ensureEditor()
+    waylineRendered = true
     instance.render('edit', {
       waylineId: queryId,
       defaultPosition: DEFAULT_CAMERA,
@@ -359,6 +555,10 @@ async function editFromQuery() {
 }
 
 function destroyEditor() {
+  if (dockFocusTimer !== null) {
+    window.clearTimeout(dockFocusTimer)
+    dockFocusTimer = null
+  }
   if (editor) {
     try {
       editor.destroy()
@@ -413,6 +613,14 @@ onUnmounted(() => {
         <span v-else class="workspace-chip workspace-chip--muted">
           <span>{{ status === 'ready' ? '编辑器就绪' : status === 'loading' ? '编辑器加载中' : '编辑器未就绪' }}</span>
         </span>
+        <button
+          type="button"
+          class="workspace-button"
+          :disabled="!editorReady"
+          @click="locateDock"
+        >
+          定位机场
+        </button>
         <button
           type="button"
           class="workspace-button workspace-button--primary"

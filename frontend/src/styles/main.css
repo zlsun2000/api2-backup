@@ -2477,6 +2477,16 @@ body.set-change-color {
   color: var(--accent-strong);
 }
 
+.workspace-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.workspace-button:disabled:hover {
+  border-color: var(--border);
+  color: var(--text);
+}
+
 .workspace-button--primary {
   border-color: transparent;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
@@ -2511,11 +2521,10 @@ body.set-change-color {
   min-height: 0;
 }
 
-/* 航线编辑器的“航点”面板、浮动窗口使用 position:fixed。给工作区建立包含块后，
-   这些面板会相对深色工作区定位，不再被平台固定导航遮住或跑到页头之外。 */
-.wayline-stage .fh2-container {
-  transform: translateZ(0);
-}
+/* 航线编辑器内部大量 UI 用 position:fixed 并按“视口坐标”定位：自定义光标直接
+   使用 clientX/clientY，浮层使用 Cesium 画布坐标。若给工作区加 transform 建立
+   fixed 包含块，这些 UI 会整体偏移（表现为光标与实际落点不一致），因此这里不建立
+   包含块，而是把 SDK 中按“地图占满视口”设计的元素改回工作区内定位。 */
 
 #__qiankun_microapp_wrapper_for_cockpit_app__,
 #__qiankun_microapp_wrapper_for_cockpit_app__ > div {
@@ -2963,12 +2972,37 @@ body.set-change-color {
   flex: none;
 }
 
-/* SDK 的左侧“航点”面板基于 fixed 定位；工作区建立包含块后，把它收进顶栏下方，
-   避免顶部被裁切，也让面板与地图舞台之间留出呼吸空间。 */
+/* SDK 地图画布（#cesium-view）和地图浮层按 100vw×100vh 的 fixed 元素设计。
+   收进工作区后改为填满地图区域，使画布尺寸、浮层坐标和点击拾取三者一致。 */
+.wayline-page #map-app-global .map-self-size {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* 姿态指示器跟随画布坐标，限定在 #cesium-view 内绝对定位。 */
+.wayline-page #cesium-view .rotated-direction {
+  position: absolute !important;
+}
+
+/* SDK 顶栏组件被 teleport 进 #wayline-header。若某个版本把它做成 fixed top:0，
+   会盖住平台页头，这里统一改回随工作区排布。 */
+.wayline-page #wayline-header > .partials-wayline-edit-header {
+  position: relative !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+}
+
+/* SDK 的左侧“航点”面板基于 fixed 定位，锚点是 #project-middle-container
+   （SDK 已设为 position:relative）。改为 absolute 后仍落在工作区左上角的地图区域内。 */
 .wayline-page .basic-form-group-overview-items {
-  top: 66px !important;
+  position: absolute !important;
+  top: 18px !important;
   left: 60px !important;
-  max-height: calc(100% - 78px) !important;
+  max-height: calc(100% - 36px) !important;
 }
 
 /* 右侧动作面板本身是 400px 的深色列，补上左侧分隔线与渐变，

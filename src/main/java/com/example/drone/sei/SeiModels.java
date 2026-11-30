@@ -10,7 +10,7 @@ public final class SeiModels {
     private SeiModels() {
     }
 
-    public record StartRequest(String droneSn, String dockSn, String payloadIndex) {
+    public record StartRequest(String droneSn, String dockSn, String payloadIndex, Boolean demo) {
     }
 
     public record SessionStatus(
@@ -39,7 +39,13 @@ public final class SeiModels {
             long frameCount,
             long seiNalCount,
             String seiNalPreview,
-            long lastFrameAt
+            long lastFrameAt,
+            /** true 表示当前会话由内置录制航线模拟 SEI / OSD，不依赖真实码流。 */
+            boolean demo,
+            /** 录制航线当前轮的播放进度 0–1。 */
+            double demoProgress,
+            /** 录制航线已循环轮次（从 0 开始）。 */
+            long demoLoop
     ) {
     }
 
