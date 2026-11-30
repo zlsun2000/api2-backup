@@ -29,6 +29,9 @@ export interface TaskView {
   minBatteryCapacity: number
   breakPointResume: boolean
   recordAvailable: boolean
+  liveProgress: boolean
+  progressSource: string | null
+  liveUpdatedAt: string | null
 }
 
 export interface TaskListResponse {
@@ -67,6 +70,56 @@ export interface TaskEventsResponse {
   generatedAt: string
   taskId: string
   events: TaskEventView[]
+}
+
+export interface TaskLiveProgress {
+  live: boolean
+  source: string
+  percent: number
+  waypointIndex: number
+  totalWaypoints: number
+  status: number
+  statusLabel: string
+  waylineDuration: number
+  inFlightWaylineId: string | null
+  taskName: string | null
+  updatedAt: string | null
+}
+
+export interface TaskLivePosition {
+  available: boolean
+  latitude: number
+  longitude: number
+  height: number | null
+  heading: number | null
+  source: string | null
+  updatedAt: string | null
+}
+
+export interface TaskTrackPoint {
+  timestamp: number
+  latitude: number
+  longitude: number
+  height: number
+}
+
+export interface TaskWaylinePoint {
+  index: number
+  latitude: number
+  longitude: number
+  height: number
+}
+
+export interface TaskLiveResponse {
+  generatedAt: string
+  taskId: string
+  sdkReady: boolean
+  message: string
+  task: TaskView
+  live: TaskLiveProgress
+  position: TaskLivePosition
+  track: TaskTrackPoint[]
+  plannedWaypoints: TaskWaylinePoint[]
 }
 
 export interface CreateTaskPayload {
@@ -134,6 +187,14 @@ export function fetchTasks(
 
 export function fetchTaskDetail(taskId: string): Promise<TaskDetailResponse> {
   return requestJson<TaskDetailResponse>(`/api/tasks/${encodeURIComponent(taskId)}`)
+}
+
+export function fetchTaskLive(taskId: string): Promise<TaskLiveResponse> {
+  return requestJson<TaskLiveResponse>(
+    `/api/tasks/${encodeURIComponent(taskId)}/live`,
+    {},
+    60_000,
+  )
 }
 
 export function fetchTaskEvents(taskId: string): Promise<TaskEventsResponse> {

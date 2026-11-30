@@ -64,6 +64,7 @@ public class TaskService {
             DateTimeFormatter.ofPattern("MMdd-HHmmss").withZone(ZoneId.systemDefault());
 
     private final DashboardService dashboardService;
+    private final TaskRuntimeTracker runtimeTracker;
     private final Map<String, Integer> eventListenIds = new ConcurrentHashMap<>();
     private final Map<String, Deque<TaskModels.TaskEventView>> taskEvents = new ConcurrentHashMap<>();
     /** 最近一次观测到的任务状态，用于在 SDK 不推送事件时补齐状态轨迹。 */
@@ -72,8 +73,9 @@ public class TaskService {
     private volatile List<String> cachedDeviceSns = List.of();
     private volatile long cachedDeviceSnsAt;
 
-    public TaskService(DashboardService dashboardService) {
+    public TaskService(DashboardService dashboardService, TaskRuntimeTracker runtimeTracker) {
         this.dashboardService = dashboardService;
+        this.runtimeTracker = runtimeTracker;
     }
 
     @PreDestroy
@@ -170,6 +172,118 @@ public class TaskService {
         );
     }
 
+    /**
+     * 任务实时数据：合并后的进度、飞机当前位置、已飞轨迹与规划航点。
+     */
+    public TaskModels.TaskLiveResponse live(String taskId) {
+        TaskDetail detail = fetchDetail(taskId);
+        ensureEventSubscription(detail.getSn());
+        // 阻塞拉取一次在飞快照（带 2 秒缓存），保证实时接口返回权威进度。
+        runtimeTracker.activeSnapshot(detail.getSn());
+        TaskModels.TaskView view = toView(detail);
+        TaskRuntimeTracker.LiveProgress progress = runtimeTracker.liveProgress(detail);
+        if (progress == null) {
+            progress = runtimeTracker.estimateProgress(detail);
+        }
+        boolean realtime = progress != null && progress.source().startsWith("inflight");
+        String liveSource = progress == null ? "task" : progress.source();
+        if ("estimate".equals(liveSource) && runtimeTracker.estimateOverrun(detail)) {
+            liveSource = "estimate-overrun";
+        }
+
+        TaskModels.LiveProgressView liveView;
+        if (progress != null) {
+            liveView = new TaskModels.LiveProgressView(
+                    realtime,
+                    liveSource,
+                    (int) Math.round(view.progress() * 100),
+                    view.currentWaypointIndex(),
+                    view.totalWaypoints(),
+                    detail.getStatus(),
+                    statusLabel(detail.getStatus()),
+                    detail.getWaylineDuration(),
+                    progress.inFlightWaylineId(),
+                    progress.taskName(),
+                    view.liveUpdatedAt()
+            );
+        } else {
+            liveView = new TaskModels.LiveProgressView(
+                    false,
+                    "task",
+                    (int) Math.round(view.progress() * 100),
+                    view.currentWaypointIndex(),
+                    view.totalWaypoints(),
+                    detail.getStatus(),
+                    statusLabel(detail.getStatus()),
+                    detail.getWaylineDuration(),
+                    null,
+                    detail.getName(),
+                    detail.getUpdatedAt()
+            );
+        }
+
+        DashboardService.LatestPosition position = runtimeTracker.position(detail.getSn());
+        TaskModels.TaskPositionView positionView = position == null
+                ? new TaskModels.TaskPositionView(false, 0, 0, null, null, null, null)
+                : new TaskModels.TaskPositionView(
+                        true,
+                        position.latitude(),
+                        position.longitude(),
+                        position.height(),
+                        position.heading(),
+                        position.source(),
+                        Instant.ofEpochMilli(position.updatedAt()).toString()
+                );
+
+        List<TaskModels.TrackPointView> track = runtimeTracker.track(taskId).stream()
+                .map(point -> new TaskModels.TrackPointView(
+                        point.timestamp(),
+                        point.latitude(),
+                        point.longitude(),
+                        point.height()
+                ))
+                .toList();
+        List<TaskModels.WaylinePointView> planned = runtimeTracker
+                .waylinePoints(detail.getWaylineUuid())
+                .stream()
+                .map(point -> new TaskModels.WaylinePointView(
+                        point.index(),
+                        point.latitude(),
+                        point.longitude(),
+                        point.height()
+                ))
+                .toList();
+
+        String message;
+        if (progress == null) {
+            message = "在飞航线暂无进度推送，展示任务详情中的进度";
+        } else if ("estimate".equals(progress.source())) {
+            message = "底座暂未上报执行进度，百分比按计划时长估算；飞机位置与航迹为实时 OSD 数据";
+            if (runtimeTracker.estimateOverrun(detail)) {
+                message += "。已超出计划时长，估算进度封顶在 99%，等待底座回传任务结束状态";
+            }
+        } else {
+            message = "实时进度来自在飞航线模块";
+        }
+        if (!track.isEmpty()) {
+            message += "；已飞轨迹 " + track.size() + " 个点";
+        }
+        if (!planned.isEmpty()) {
+            message += "；规划航点 " + planned.size() + " 个";
+        }
+        return new TaskModels.TaskLiveResponse(
+                Instant.now().toString(),
+                taskId,
+                true,
+                message,
+                view,
+                liveView,
+                positionView,
+                track,
+                planned
+        );
+    }
+
     public TaskModels.TaskActionResponse create(TaskModels.CreateTaskRequest request) {
         if (request == null || request.waylineId() == null || request.waylineId().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择要执行的航线");
@@ -255,7 +369,10 @@ public class TaskService {
                 req.getRthAltitude(),
                 req.getMinBatteryCapacity(),
                 false,
-                false
+                false,
+                false,
+                null,
+                null
         );
         log.info("创建立即任务成功：task={}，drone={}，dock={}，wayline={}",
                 created.getUuid(), droneSn, dockSn, req.getWaylineUuid());
@@ -379,6 +496,8 @@ public class TaskService {
     }
 
     private void ensureEventSubscription(String droneSn) {
+        runtimeTracker.ensureSubscribed(droneSn);
+        runtimeTracker.maybeRefreshActive(droneSn);
         if (droneSn == null || droneSn.isBlank() || eventListenIds.containsKey(droneSn)) {
             return;
         }
@@ -620,11 +739,30 @@ public class TaskService {
         int status = detail.getStatus();
         int total = detail.getTotalWaypoints();
         int current = detail.getCurrentWaypointIndex();
+        // 立即任务的 TaskDetail 不返回进度，合并在飞模块推送的实时百分比与航点序号；
+        // 底座完全不上报进度时退化为按计划时长估算。
+        TaskRuntimeTracker.LiveProgress live = runtimeTracker.liveProgress(detail);
+        if (live == null && status != 5) {
+            live = runtimeTracker.estimateProgress(detail);
+        }
+        String liveAt = null;
+        String progressSource = live == null ? null : live.source();
+        if ("estimate".equals(progressSource) && runtimeTracker.estimateOverrun(detail)) {
+            // 已超出计划时长仍未回传结束状态，列表徽标需要提示“估算·超时”。
+            progressSource = "estimate-overrun";
+        }
         double progress;
-        if (total > 0) {
-            progress = Math.max(0, Math.min(1, current / (double) total));
-        } else if (status == 5) {
+        if (status == 5) {
             progress = 1;
+        } else if (live != null) {
+            int liveWaypoint = Math.max(current, live.waypointIndex());
+            double byPercent = Math.max(0, Math.min(100, live.percent())) / 100.0;
+            double byWaypoint = total > 0 ? liveWaypoint / (double) total : 0;
+            progress = Math.max(byPercent, byWaypoint);
+            current = liveWaypoint;
+            liveAt = Instant.ofEpochMilli(live.updatedAt()).toString();
+        } else if (total > 0) {
+            progress = Math.max(0, Math.min(1, current / (double) total));
         } else {
             progress = 0;
         }
@@ -654,7 +792,10 @@ public class TaskService {
                 detail.isBreakPointResume(),
                 // 底座在执行中就会生成飞行轨迹记录，不必等到终态才允许回放。
                 status == 2 || status == 3 || status == 4 || status == 5
-                        || status == 6 || status == 7 || status == 8
+                        || status == 6 || status == 7 || status == 8,
+                live != null,
+                progressSource,
+                liveAt
         );
     }
 

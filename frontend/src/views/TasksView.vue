@@ -15,14 +15,18 @@ import {
   createTask,
   fetchTaskDetail,
   fetchTaskEvents,
+  fetchTaskLive,
   fetchTasks,
   pauseTask,
   resumeTask,
   type TaskEventView,
+  type TaskLiveResponse,
   type TaskPagination,
+  type TaskTrackPoint,
   type TaskView,
 } from '../api/tasks'
 import { fetchWaylines, type WaylineSummary } from '../api/waylines'
+import TaskProgressMap from '../components/TaskProgressMap.vue'
 import { loadScriptOnce, loadStyleOnce, waitForGlobal } from '../composables/useExternalSdk'
 import type { FlyDataReplayInstance } from '../types/fh2'
 
@@ -63,6 +67,13 @@ const detailLoading = ref(false)
 const detailError = ref('')
 const taskEvents = ref<TaskEventView[]>([])
 
+const selectedLive = ref<TaskLiveResponse | null>(null)
+const liveLoading = ref(false)
+const liveError = ref('')
+const liveTrail = ref<TaskTrackPoint[]>([])
+let trailTaskId = ''
+let liveRequestSeq = 0
+
 const busyTaskId = ref('')
 const busyAction = ref<BusyAction | null>(null)
 const actionLocks = new Set<string>()
@@ -90,6 +101,7 @@ const replayError = ref('')
 let replayInstance: FlyDataReplayInstance | null = null
 let toastTimer: number | null = null
 let refreshTimer: number | null = null
+let liveTimer: number | null = null
 let disposed = false
 
 const currentTab = computed(
@@ -102,6 +114,18 @@ const runningCount = computed(() => tasks.value.filter((task) => task.status ===
 const pausedCount = computed(() => tasks.value.filter((task) => task.status === 3).length)
 const recordCount = computed(() => tasks.value.filter((task) => task.recordAvailable).length)
 const selectedEvents = computed(() => [...taskEvents.value].reverse())
+const liveMessage = computed(() => {
+  if (selectedLive.value) {
+    return selectedLive.value.message
+  }
+  return '规划航线、已飞轨迹与飞机实时位置会随任务执行自动刷新'
+})
+const selectedUpdatedAt = computed(
+  () =>
+    selectedTask.value?.liveUpdatedAt ||
+    selectedLive.value?.live.updatedAt ||
+    selectedTask.value?.updatedAt,
+)
 
 function showToast(tone: 'success' | 'error' | 'info', message: string) {
   toast.value = { tone, message }
@@ -156,6 +180,23 @@ function progressPercent(task: TaskView): number {
     return 100
   }
   return Math.max(0, Math.min(100, Math.round((task.progress || 0) * 100)))
+}
+
+function progressBadge(source?: string | null): string {
+  if (!source) {
+    return ''
+  }
+  if (source.startsWith('inflight')) {
+    return '实时'
+  }
+  if (source === 'estimate-overrun') {
+    return '估算·超时'
+  }
+  return source === 'estimate' ? '估算' : ''
+}
+
+function isEstimateSource(source?: string | null): boolean {
+  return source === 'estimate' || source === 'estimate-overrun'
 }
 
 function actionLabel(action: string): string {
@@ -240,12 +281,85 @@ async function loadEvents(taskId: string, silent = false) {
   }
 }
 
+function distanceMeters(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number {
+  const radius = 6_371_000
+  const toRad = (value: number) => (value * Math.PI) / 180
+  const dLat = toRad(b.latitude - a.latitude)
+  const dLon = toRad(b.longitude - a.longitude)
+  const lat1 = toRad(a.latitude)
+  const lat2 = toRad(b.latitude)
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
+  return 2 * radius * Math.asin(Math.sqrt(h))
+}
+
+/**
+ * 底座不提供飞行轨迹时，用实时 OSD 位置在前端累积一条航迹，至少能在地图上
+ * 看到飞机实际移动的路径。
+ */
+function appendTrail(response: TaskLiveResponse) {
+  if (response.task.uuid !== trailTaskId) {
+    trailTaskId = response.task.uuid
+    liveTrail.value = []
+  }
+  const point = response.position
+  if (!point?.available) {
+    return
+  }
+  const last = liveTrail.value[liveTrail.value.length - 1]
+  const next: TaskTrackPoint = {
+    timestamp: Date.now(),
+    latitude: point.latitude,
+    longitude: point.longitude,
+    height: point.height ?? 0,
+  }
+  if (last && distanceMeters(last, next) < 1.5) {
+    return
+  }
+  liveTrail.value = [...liveTrail.value, next].slice(-600)
+}
+
+async function loadLive(taskId: string, silent = false) {
+  const seq = ++liveRequestSeq
+  if (!silent) {
+    liveLoading.value = true
+    liveError.value = ''
+  }
+  try {
+    const response = await fetchTaskLive(taskId)
+    if (disposed || seq !== liveRequestSeq || selectedTask.value?.uuid !== taskId) {
+      return
+    }
+    selectedLive.value = response
+    liveError.value = ''
+    appendTrail(response)
+    mergeTask(response.task)
+  } catch (error) {
+    if (!silent && selectedTask.value?.uuid === taskId) {
+      liveError.value = error instanceof Error ? error.message : String(error)
+    }
+  } finally {
+    if (!silent) {
+      liveLoading.value = false
+    }
+  }
+}
+
 function selectTask(task: TaskView) {
   selectedTask.value = task
+  selectedLive.value = null
+  liveTrail.value = []
+  trailTaskId = ''
+  liveRequestSeq += 1
   taskEvents.value = []
   detailError.value = ''
+  liveError.value = ''
   void loadDetail(task.uuid)
   void loadEvents(task.uuid)
+  void loadLive(task.uuid)
 }
 
 function setFilter(key: FilterKey) {
@@ -255,6 +369,10 @@ function setFilter(key: FilterKey) {
   activeFilter.value = key
   page.value = 1
   selectedTask.value = null
+  selectedLive.value = null
+  liveTrail.value = []
+  trailTaskId = ''
+  liveRequestSeq += 1
   taskEvents.value = []
   void loadTasks()
 }
@@ -486,10 +604,24 @@ onMounted(() => {
       void loadTasks(true)
     }
     if (selectedTask.value) {
-      void loadDetail(selectedTask.value.uuid, true)
-      void loadEvents(selectedTask.value.uuid, true)
+      const taskId = selectedTask.value.uuid
+      void loadDetail(taskId, true)
+      void loadEvents(taskId, true)
+      if (selectedTask.value.status !== 2) {
+        void loadLive(taskId, true)
+      }
     }
   }, 4000)
+
+  // 执行中的任务以 2 秒间隔刷新进度、位置与轨迹。
+  liveTimer = window.setInterval(() => {
+    if (disposed || document.hidden || busyTaskId.value) {
+      return
+    }
+    if (selectedTask.value?.status === 2) {
+      void loadLive(selectedTask.value.uuid, true)
+    }
+  }, 2000)
 })
 
 onUnmounted(() => {
@@ -497,6 +629,10 @@ onUnmounted(() => {
   if (refreshTimer !== null) {
     window.clearInterval(refreshTimer)
     refreshTimer = null
+  }
+  if (liveTimer !== null) {
+    window.clearInterval(liveTimer)
+    liveTimer = null
   }
   if (toastTimer !== null) {
     window.clearTimeout(toastTimer)
@@ -619,6 +755,13 @@ onUnmounted(() => {
                   <span :style="{ width: `${progressPercent(task)}%` }"></span>
                 </div>
                 <em>
+                  <span
+                    v-if="progressBadge(task.progressSource)"
+                    class="task-live-badge"
+                    :class="{ 'is-estimate': isEstimateSource(task.progressSource) }"
+                  >
+                    {{ progressBadge(task.progressSource) }}
+                  </span>
                   {{ task.totalWaypoints > 0
                     ? `${task.currentWaypointIndex}/${task.totalWaypoints} 航点`
                     : '等待航点进度' }}
@@ -698,12 +841,39 @@ onUnmounted(() => {
               <span :style="{ width: `${progressPercent(selectedTask)}%` }"></span>
             </div>
             <div>
-              <strong>{{ progressPercent(selectedTask) }}%</strong>
+              <strong>
+                {{ progressPercent(selectedTask) }}%
+                <span
+                  v-if="progressBadge(selectedTask.progressSource)"
+                  class="task-live-badge"
+                  :class="{ 'is-estimate': isEstimateSource(selectedTask.progressSource) }"
+                >
+                  {{ progressBadge(selectedTask.progressSource) }}
+                </span>
+              </strong>
               <em>
                 {{ selectedTask.currentWaypointIndex }} / {{ selectedTask.totalWaypoints }} 航点
               </em>
             </div>
           </div>
+
+          <section class="tasks-map-card">
+            <header>
+              <div>
+                <h3>执行地图</h3>
+                <p>{{ liveMessage }}</p>
+              </div>
+              <span v-if="selectedLive" class="tasks-map-card__time">
+                {{ formatDateTime(selectedLive.live.updatedAt) }}
+              </span>
+            </header>
+            <TaskProgressMap
+              :live="selectedLive"
+              :trail="liveTrail"
+              :loading="liveLoading"
+            />
+            <p v-if="liveError" class="tasks-alert">{{ liveError }}</p>
+          </section>
 
           <p v-if="detailError" class="tasks-alert">{{ detailError }}</p>
           <p v-if="detailLoading" class="tasks-detail__loading">正在刷新任务详情…</p>
@@ -751,7 +921,7 @@ onUnmounted(() => {
             </div>
             <div>
               <dt>最近更新</dt>
-              <dd>{{ formatDateTime(selectedTask.updatedAt) }}</dd>
+              <dd>{{ formatDateTime(selectedUpdatedAt) }}</dd>
             </div>
             <div>
               <dt>飞行记录</dt>

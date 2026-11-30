@@ -3998,6 +3998,70 @@ body.set-change-color {
   color: var(--muted);
 }
 
+.task-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+}
+
+.task-live-badge::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.task-live-badge.is-estimate {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.task-live-badge.is-estimate::before {
+  background: #f59e0b;
+}
+
+.tasks-map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tasks-map-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tasks-map-card h3 {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.tasks-map-card > header p {
+  margin: 2px 0 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.tasks-map-card__time {
+  flex: none;
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
 .tasks-detail__loading {
   margin: 0;
   font-size: 11.5px;

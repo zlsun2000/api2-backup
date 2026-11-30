@@ -121,6 +121,30 @@ public class DashboardService {
         return initialized ? workspace : null;
     }
 
+    /**
+     * 最近一次 OSD 上报的设备位置；尚未收到定位时返回 null。
+     *
+     * <p>与看板列表不同，这里不做“飞机缺失时回退机场位置”的补偿，
+     * 调用方（如任务实时地图）需要区分真实飞机位置与机场位置。</p>
+     */
+    public LatestPosition latestPosition(String sn) {
+        if (sn == null || sn.isBlank()) {
+            return null;
+        }
+        Position position = positions.get(sn);
+        if (position == null) {
+            return null;
+        }
+        return new LatestPosition(
+                position.latitude,
+                position.longitude,
+                position.height,
+                position.heading,
+                position.source,
+                position.updatedAt
+        );
+    }
+
     public DashboardOverview overview() {
         boolean refreshed = refreshNow();
         List<DeviceInfo> cachedDevices;
@@ -755,6 +779,16 @@ public class DashboardService {
             String modelKey,
             boolean online,
             List<String> parentSns
+    ) {
+    }
+
+    public record LatestPosition(
+            double latitude,
+            double longitude,
+            Double height,
+            Double heading,
+            String source,
+            long updatedAt
     ) {
     }
 

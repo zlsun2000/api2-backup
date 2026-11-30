@@ -37,7 +37,10 @@ public final class TaskModels {
             double rthAltitude,
             int minBatteryCapacity,
             boolean breakPointResume,
-            boolean recordAvailable
+            boolean recordAvailable,
+            boolean liveProgress,
+            String progressSource,
+            String liveUpdatedAt
     ) {
     }
 
@@ -83,6 +86,56 @@ public final class TaskModels {
             String taskId,
             List<TaskEventView> events
     ) {
+    }
+
+    public record TaskLiveResponse(
+            String generatedAt,
+            String taskId,
+            boolean sdkReady,
+            String message,
+            TaskView task,
+            LiveProgressView live,
+            TaskPositionView position,
+            List<TrackPointView> track,
+            List<WaylinePointView> plannedWaypoints
+    ) {
+    }
+
+    /**
+     * 任务实时进度。{@code source} 为 {@code inflight-progress} / {@code inflight-active}
+     * 时表示来自在飞模块的实时推送或快照，{@code estimate} 表示底座未上报进度时
+     * 按计划时长估算，{@code task} 表示任务详情自带的兜底进度。
+     */
+    public record LiveProgressView(
+            boolean live,
+            String source,
+            int percent,
+            int waypointIndex,
+            int totalWaypoints,
+            int status,
+            String statusLabel,
+            double waylineDuration,
+            String inFlightWaylineId,
+            String taskName,
+            String updatedAt
+    ) {
+    }
+
+    public record TaskPositionView(
+            boolean available,
+            double latitude,
+            double longitude,
+            Double height,
+            Double heading,
+            String source,
+            String updatedAt
+    ) {
+    }
+
+    public record TrackPointView(long timestamp, double latitude, double longitude, double height) {
+    }
+
+    public record WaylinePointView(int index, double latitude, double longitude, double height) {
     }
 
     public record TaskEventView(

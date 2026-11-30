@@ -49,6 +49,11 @@ public class TaskController {
         return taskService.resume(taskId);
     }
 
+    @GetMapping("/{taskId}/live")
+    public TaskModels.TaskLiveResponse live(@PathVariable String taskId) {
+        return taskService.live(taskId);
+    }
+
     @GetMapping("/{taskId}/events")
     public TaskModels.TaskEventsResponse events(@PathVariable String taskId) {
         return taskService.events(taskId);
