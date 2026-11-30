@@ -42,6 +42,8 @@ const showGroundQuad = ref(true)
 const showTrail = ref(true)
 /** 把模拟相机的实时卫星画面贴到地图上的黄色贴地四边形内 */
 const showCameraTexture = ref(true)
+/** 卫星底图：默认关闭，便于单独观察黄框内的相机画面 */
+const showBaseMap = ref(false)
 const frustumLength = ref(70)
 const payloadChoice = ref('')
 let lastQuadYawDeg = 0
@@ -69,6 +71,13 @@ let frustumEdges: any[] = []
 let farPlaneEntity: any = null
 let groundQuadEntity: any = null
 let trailEntity: any = null
+
+const baseImageryLayers: any[] = []
+/** 黄框贴图使用已解码完成的 Image 元素，避免 Cesium 异步加载新纹理时出现白帧 */
+let quadTextureSource: HTMLImageElement | null = null
+let quadTextureUrl = ''
+let textureLoadToken = 0
+let quadStRotationDeg = Number.NaN
 
 let socket: WebSocket | null = null
 let reconnectTimer: number | null = null
@@ -551,6 +560,8 @@ function addSatelliteImagery() {
       credit: source === 'esri' ? 'Esri World Imagery' : 'AutoNavi',
     })
     const layer = layers.addImageryProvider(provider)
+    layer.show = showBaseMap.value
+    baseImageryLayers.push(layer)
     let failures = 0
     provider.errorEvent.addEventListener(() => {
       failures += 1
@@ -561,6 +572,10 @@ function addSatelliteImagery() {
         layers.remove(layer, true)
       } catch {
         // 图层已移除
+      }
+      const index = baseImageryLayers.indexOf(layer)
+      if (index >= 0) {
+        baseImageryLayers.splice(index, 1)
       }
       onFailed()
     })
@@ -736,27 +751,102 @@ function distanceBetween(a: GroundPoint, lat: number, lng: number): number {
 /**
  * 贴地四边形材质：演示回放时把当前帧的模拟相机卫星画面贴进黄框内，
  * 纹理按相机偏航旋转对齐视锥落点；无画面时回退为半透明黄色填充。
+ *
+ * <p>贴图源必须是已经解码完成的 Image 元素而不是 URL：Cesium 用 URL 时会先绑一张
+ * 1×1 白色纹理再异步下载，10 Hz 换图就会持续闪白。这里先在后台解码，再整体替换纹理。</p>
  */
-function applyGroundQuadMaterial(yawDeg: number) {
+function applyQuadFill() {
   if (!groundQuadEntity || !cesium) {
     return
   }
   const quad = groundQuadEntity.polygon
-  const frameUrl = showCameraTexture.value ? demoFrameUrl.value : ''
-  if (frameUrl) {
-    if (!(quad.material instanceof cesium.ImageMaterialProperty)) {
-      quad.material = new cesium.ImageMaterialProperty({
-        image: frameUrl,
-        color: cesium.Color.WHITE.withAlpha(0.95),
-        transparent: false,
-      })
-    } else {
-      quad.material.image = frameUrl
-    }
-    quad.stRotation = cesium.Math.toRadians(yawDeg)
-  } else if (quad.material instanceof cesium.ImageMaterialProperty) {
+  if (quad.material instanceof cesium.ImageMaterialProperty) {
     quad.material = cesium.Color.fromCssColorString('#fbbf24').withAlpha(0.28)
     quad.stRotation = 0
+    quadStRotationDeg = 0
+    viewer?.scene.requestRender()
+  }
+}
+
+function setQuadRotation(yawDeg: number) {
+  if (!groundQuadEntity || !cesium) {
+    return
+  }
+  if (Number.isFinite(quadStRotationDeg) && Math.abs(yawDeg - quadStRotationDeg) < 0.5) {
+    return
+  }
+  groundQuadEntity.polygon.stRotation = cesium.Math.toRadians(yawDeg)
+  quadStRotationDeg = yawDeg
+}
+
+function applyQuadTexture(image: HTMLImageElement, yawDeg: number) {
+  if (!groundQuadEntity || !cesium) {
+    return
+  }
+  const quad = groundQuadEntity.polygon
+  if (!(quad.material instanceof cesium.ImageMaterialProperty)) {
+    quad.material = new cesium.ImageMaterialProperty({
+      image,
+      color: cesium.Color.WHITE,
+      transparent: false,
+    })
+    quadStRotationDeg = Number.NaN
+  } else if (quad.material.image !== image) {
+    quad.material.image = image
+  }
+  setQuadRotation(yawDeg)
+  viewer?.scene.requestRender()
+}
+
+function loadFrameTexture(url: string) {
+  if (!url || url === quadTextureUrl) {
+    return
+  }
+  quadTextureUrl = url
+  const token = ++textureLoadToken
+  const image = new Image()
+  image.decoding = 'async'
+  image.onload = () => {
+    if (token !== textureLoadToken || !showCameraTexture.value) {
+      return
+    }
+    quadTextureSource = image
+    applyQuadTexture(image, lastQuadYawDeg)
+  }
+  image.onerror = () => {
+    if (token === textureLoadToken) {
+      quadTextureUrl = ''
+    }
+  }
+  image.src = url
+}
+
+function clearQuadTexture() {
+  quadTextureSource = null
+  quadTextureUrl = ''
+  textureLoadToken += 1
+  applyQuadFill()
+}
+
+function applyGroundQuadMaterial(yawDeg: number) {
+  if (!groundQuadEntity || !cesium) {
+    return
+  }
+  lastQuadYawDeg = yawDeg
+  if (!showCameraTexture.value) {
+    if (groundQuadEntity.polygon.material instanceof cesium.ImageMaterialProperty) {
+      clearQuadTexture()
+    }
+    return
+  }
+  if (quadTextureSource) {
+    applyQuadTexture(quadTextureSource, yawDeg)
+    return
+  }
+  if (demoFrameUrl.value) {
+    loadFrameTexture(demoFrameUrl.value)
+  } else {
+    applyQuadFill()
   }
 }
 
@@ -970,8 +1060,26 @@ watch([showAxes, showFrustum, showGroundQuad, showTrail, frustumLength], () => {
 })
 
 // 帧加载完成或切换贴图开关时，同步更新黄框内的相机画面
-watch([demoFrameUrl, showCameraTexture], () => {
+watch(demoFrameUrl, (url) => {
+  if (!url) {
+    clearQuadTexture()
+    return
+  }
+  if (showCameraTexture.value) {
+    loadFrameTexture(url)
+  }
+})
+
+watch(showCameraTexture, () => {
   applyGroundQuadMaterial(lastQuadYawDeg)
+  viewer?.scene.requestRender()
+})
+
+watch(showBaseMap, (visible) => {
+  baseImageryLayers.forEach((layer) => {
+    layer.show = visible
+  })
+  viewer?.scene.requestRender()
 })
 
 onMounted(async () => {
@@ -1080,6 +1188,10 @@ onUnmounted(() => {
         </div>
 
         <div class="sei-stage__tools">
+          <label class="sei-toggle">
+            <input v-model="showBaseMap" type="checkbox" />
+            卫星底图
+          </label>
           <label class="sei-toggle">
             <input v-model="showAxes" type="checkbox" />
             相机三轴
