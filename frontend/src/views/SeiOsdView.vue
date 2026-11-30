@@ -40,8 +40,11 @@ const showAxes = ref(true)
 const showFrustum = ref(true)
 const showGroundQuad = ref(true)
 const showTrail = ref(true)
+/** 把模拟相机的实时卫星画面贴到地图上的黄色贴地四边形内 */
+const showCameraTexture = ref(true)
 const frustumLength = ref(70)
 const payloadChoice = ref('')
+let lastQuadYawDeg = 0
 
 const seiStamps = ref<number[]>([])
 const osdStamps = ref<number[]>([])
@@ -730,6 +733,33 @@ function distanceBetween(a: GroundPoint, lat: number, lng: number): number {
   return Math.hypot(dx, dy)
 }
 
+/**
+ * 贴地四边形材质：演示回放时把当前帧的模拟相机卫星画面贴进黄框内，
+ * 纹理按相机偏航旋转对齐视锥落点；无画面时回退为半透明黄色填充。
+ */
+function applyGroundQuadMaterial(yawDeg: number) {
+  if (!groundQuadEntity || !cesium) {
+    return
+  }
+  const quad = groundQuadEntity.polygon
+  const frameUrl = showCameraTexture.value ? demoFrameUrl.value : ''
+  if (frameUrl) {
+    if (!(quad.material instanceof cesium.ImageMaterialProperty)) {
+      quad.material = new cesium.ImageMaterialProperty({
+        image: frameUrl,
+        color: cesium.Color.WHITE.withAlpha(0.95),
+        transparent: false,
+      })
+    } else {
+      quad.material.image = frameUrl
+    }
+    quad.stRotation = cesium.Math.toRadians(yawDeg)
+  } else if (quad.material instanceof cesium.ImageMaterialProperty) {
+    quad.material = cesium.Color.fromCssColorString('#fbbf24').withAlpha(0.28)
+    quad.stRotation = 0
+  }
+}
+
 function updateScene() {
   if (!viewer || !cesium || !sei.value) {
     return
@@ -869,6 +899,8 @@ function updateScene() {
     if (groundQuadEntity) {
       if (groundPoints.length >= 3) {
         groundQuadEntity.polygon.hierarchy = new cesium.PolygonHierarchy(groundPoints)
+        lastQuadYawDeg = yaw
+        applyGroundQuadMaterial(yaw)
         groundQuadEntity.show = true
       } else {
         groundQuadEntity.show = false
@@ -935,6 +967,11 @@ function focusAircraft() {
 
 watch([showAxes, showFrustum, showGroundQuad, showTrail, frustumLength], () => {
   updateScene()
+})
+
+// 帧加载完成或切换贴图开关时，同步更新黄框内的相机画面
+watch([demoFrameUrl, showCameraTexture], () => {
+  applyGroundQuadMaterial(lastQuadYawDeg)
 })
 
 onMounted(async () => {
@@ -1056,6 +1093,10 @@ onUnmounted(() => {
             贴地四边形
           </label>
           <label class="sei-toggle">
+            <input v-model="showCameraTexture" type="checkbox" />
+            相机画面
+          </label>
+          <label class="sei-toggle">
             <input v-model="showTrail" type="checkbox" />
             飞行轨迹
           </label>
@@ -1070,7 +1111,7 @@ onUnmounted(() => {
           <span><i class="is-right"></i>右向 Y</span>
           <span><i class="is-up"></i>上向 Z</span>
           <span><i class="is-frustum"></i>视锥</span>
-          <span><i class="is-ground"></i>贴地投影</span>
+          <span><i class="is-ground"></i>贴地投影 · 相机画面</span>
         </div>
 
         <div v-if="sceneState === 'loading'" class="sei-scene-overlay">
@@ -1115,8 +1156,8 @@ onUnmounted(() => {
             </div>
           </div>
           <p class="sei-hint">
-            每一帧按对应 SEI 的相机位姿，从真实 Esri 卫星瓦片逐像素重采样成像，
-            视角与模拟相机一致，并随 SEI 同步逐帧播放。
+            每一帧按对应 SEI 的相机位姿，从真实 Esri 卫星瓦片逐像素重采样成像，并随 SEI 逐帧播放；
+            同时实时贴到地图上的黄色贴地四边形内（可用「相机画面」开关关闭贴图）。
           </p>
         </section>
 

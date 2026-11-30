@@ -394,7 +394,7 @@ live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 - 推送：`SeiOsdService` 每 100 ms 包装一帧 `sei`（约 10 Hz），每 2 秒包装一帧 `osd`（模式 `DEMO_REPLAY`，电量/速度/机场坐标齐全），每秒刷新一次 `status`；
 - 逐帧卫星画面：`SatelliteFrameRenderer` 按每帧 SEI 的相机位姿（位置 + 云台 yaw/pitch/roll + 84°×50° FOV），把真实 Esri 卫星瓦片按“视线与地平面求交 → Web 墨卡托反查 → 双线性采样”重采样成 480×270 的相机画面，帧号与 SEI 样本一一对应；演示启动时后台 8 线程预取航线覆盖的 196 片 z=18 瓦片，帧结果 LRU 缓存，单帧渲染约 50–80 ms；
 - 兼容：演示会话走独立计时器，不触碰真实 SDK 订阅；`POST /api/sei/stop` 可立即退出演示并恢复真实链路；
-- 前端：`/sei-osd` 打开即自动启动演示，banner 显示“第 N 轮 X%”，右侧新增「模拟相机画面 · 卫星图逐帧」面板，与 SEI 同步逐帧播放卫星画面（上一帧加载完成后再切帧，避免请求堆积）；Cesium 同时在全景卫星底图上回放飞机、三轴、视锥、贴地四边形与轨迹。
+- 前端：`/sei-osd` 打开即自动启动演示，banner 显示“第 N 轮 X%”，右侧新增「模拟相机画面 · 卫星图逐帧」面板，与 SEI 同步逐帧播放卫星画面（上一帧加载完成后再切帧，避免请求堆积）；同时把当前帧作为纹理实时贴到地图上的**黄色贴地四边形**内（`ImageMaterialProperty` + 按相机偏航设置 `stRotation` 对齐视锥落点，工具面板「相机画面」可关），Cesium 同时在全景卫星底图上回放飞机、三轴、视锥与轨迹。
 
 ### 验收
 
