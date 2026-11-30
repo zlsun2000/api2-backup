@@ -46,8 +46,8 @@ public class AgentService {
     private final AtomicInteger threadSeq = new AtomicInteger();
 
     /**
-     * AI Copilot 总开关，默认关闭：关闭时不读取 MCP 工具、不调用任何 LLM 接口，
-     * 避免演示环境误连真实外部服务。需要启用时设置 {@code AGENT_ENABLED=true}。
+     * AI Copilot 总开关（{@code agent.enabled}）：关闭时不读取 MCP 工具、不调用任何
+     * LLM 接口；需要临时关闭时设置 {@code AGENT_ENABLED=false}。
      */
     @Value("${agent.enabled:false}")
     private boolean enabled;

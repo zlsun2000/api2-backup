@@ -76,6 +76,8 @@ AI Agent 需要两份本机密钥，均已在 `.gitignore` 中排除：
 
 MCP 地址默认是 K8s 稳定 Service `http://10.43.106.219:8080/pf-devkit/ai-plugin/mcp`，可用 `AGENT_MCP_BASE_URL` 覆盖；LLM 地址与模型可用 `AGENT_LLM_BASE_URL` / `AGENT_LLM_MODEL` 覆盖。
 
+AI Copilot 默认开启（`agent.enabled=true`，页面右下角浮窗随之挂载）；设置 `AGENT_ENABLED=false` 启动可临时关闭，此时不读取 MCP 工具、不调用任何 LLM 接口。`/api/agent/health` 可查看 MCP 连接与工具加载时间。
+
 ### 2. 启动前端
 
 ```bash

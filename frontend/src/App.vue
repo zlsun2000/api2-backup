@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
+import AiCopilot from './components/AiCopilot.vue'
 import {
   fetchCurrentUser,
   fetchPlatformInfo,
@@ -60,10 +61,7 @@ watch(() => route.fullPath, syncDocumentTitle)
     <main class="app-main" :class="{ 'app-main--fullbleed': immersive }">
       <RouterView />
     </main>
-    <!--
-      AI Copilot 暂时关闭：组件仍保留在 components/AiCopilot.vue，
-      调试完成后重新引入并挂载即可恢复。当前不渲染，避免连接 Agent WebSocket
-      以及任何 LLM / MCP 真实接口。
-    -->
+    <!-- AI Copilot（自然语言 → 计划 → 人工确认 → 依赖顺序执行），后端 agent.enabled 控制 -->
+    <AiCopilot />
   </div>
 </template>
