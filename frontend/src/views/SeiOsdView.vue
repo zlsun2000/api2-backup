@@ -73,8 +73,16 @@ let groundQuadEntity: any = null
 let trailEntity: any = null
 
 const baseImageryLayers: any[] = []
-/** 黄框贴图使用已解码完成的 Image 元素，避免 Cesium 异步加载新纹理时出现白帧 */
-let quadTextureSource: HTMLImageElement | null = null
+/**
+ * 黄框贴图使用一个持久的 GPU 纹理（Cesium.Texture），每帧把解码好的 Image 拷进纹理。
+ *
+ * <p>不能把 URL 或 Image 元素直接交给 ImageMaterialProperty：Cesium 每次因位姿变化重建
+ * Entity 材质时，新材质首帧会先绑一张 1×1 白色占位纹理，下一帧才上传图片，10 Hz 重建
+ * 就会持续闪白。直接传 Texture 时 Cesium 会立即使用该纹理，不经过白色占位帧。</p>
+ */
+let quadTexture: any = null
+/** 当前材质里绑定的纹理，用于避免重复赋值触发材质重建 */
+let quadMaterialTexture: any = null
 let quadTextureUrl = ''
 let textureLoadToken = 0
 let quadStRotationDeg = Number.NaN
@@ -655,6 +663,7 @@ function createSceneEntities() {
 
 async function initScene() {
   if (viewer) {
+    destroyQuadTexture()
     try {
       viewer.destroy()
     } catch {
@@ -751,9 +760,6 @@ function distanceBetween(a: GroundPoint, lat: number, lng: number): number {
 /**
  * 贴地四边形材质：演示回放时把当前帧的模拟相机卫星画面贴进黄框内，
  * 纹理按相机偏航旋转对齐视锥落点；无画面时回退为半透明黄色填充。
- *
- * <p>贴图源必须是已经解码完成的 Image 元素而不是 URL：Cesium 用 URL 时会先绑一张
- * 1×1 白色纹理再异步下载，10 Hz 换图就会持续闪白。这里先在后台解码，再整体替换纹理。</p>
  */
 function applyQuadFill() {
   if (!groundQuadEntity || !cesium) {
@@ -764,6 +770,7 @@ function applyQuadFill() {
     quad.material = cesium.Color.fromCssColorString('#fbbf24').withAlpha(0.28)
     quad.stRotation = 0
     quadStRotationDeg = 0
+    quadMaterialTexture = null
     viewer?.scene.requestRender()
   }
 }
@@ -779,20 +786,83 @@ function setQuadRotation(yawDeg: number) {
   quadStRotationDeg = yawDeg
 }
 
-function applyQuadTexture(image: HTMLImageElement, yawDeg: number) {
-  if (!groundQuadEntity || !cesium) {
+function createQuadTexture(image: HTMLImageElement): any {
+  if (!viewer || !viewer.scene?.context || !cesium.Texture || !cesium.Sampler) {
+    return null
+  }
+  try {
+    const texture = new cesium.Texture({
+      context: viewer.scene.context,
+      source: image,
+      sampler: new cesium.Sampler({
+        minificationFilter: cesium.TextureMinificationFilter.LINEAR,
+        magnificationFilter: cesium.TextureMagnificationFilter.LINEAR,
+      }),
+    })
+    // Entity 每次重建材质都会复用同一纹理并被旧材质 destroy：这里屏蔽销毁，纹理由本组件统一管理。
+    const originalDestroy = texture.destroy
+    texture.destroy = () => {}
+    ;(texture as any).__originalDestroy = originalDestroy.bind(texture)
+    return texture
+  } catch (error) {
+    console.warn('[SEI] 创建黄框贴图纹理失败', error)
+    return null
+  }
+}
+
+function destroyQuadTexture() {
+  const texture = quadTexture
+  quadTexture = null
+  quadMaterialTexture = null
+  if (!texture) {
+    return
+  }
+  const destroy = (texture as any).__originalDestroy
+  if (typeof destroy === 'function') {
+    try {
+      destroy()
+    } catch {
+      // 上下文已销毁时忽略
+    }
+  }
+}
+
+/** 把已解码的帧拷进持久纹理；尺寸变化时重建纹理。 */
+function uploadQuadTexture(image: HTMLImageElement): any {
+  if (!cesium || !viewer) {
+    return null
+  }
+  const width = image.naturalWidth || image.width
+  const height = image.naturalHeight || image.height
+  if (quadTexture && quadTexture.width === width && quadTexture.height === height) {
+    try {
+      quadTexture.copyFrom({ source: image })
+      return quadTexture
+    } catch (error) {
+      console.warn('[SEI] 更新黄框贴图纹理失败，重建纹理', error)
+    }
+  }
+  destroyQuadTexture()
+  quadTexture = createQuadTexture(image)
+  return quadTexture
+}
+
+function applyQuadTexture(yawDeg: number) {
+  if (!groundQuadEntity || !cesium || !quadTexture) {
     return
   }
   const quad = groundQuadEntity.polygon
   if (!(quad.material instanceof cesium.ImageMaterialProperty)) {
     quad.material = new cesium.ImageMaterialProperty({
-      image,
+      image: quadTexture,
       color: cesium.Color.WHITE,
       transparent: false,
     })
+    quadMaterialTexture = quadTexture
     quadStRotationDeg = Number.NaN
-  } else if (quad.material.image !== image) {
-    quad.material.image = image
+  } else if (quadMaterialTexture !== quadTexture) {
+    quad.material.image = quadTexture
+    quadMaterialTexture = quadTexture
   }
   setQuadRotation(yawDeg)
   viewer?.scene.requestRender()
@@ -810,8 +880,10 @@ function loadFrameTexture(url: string) {
     if (token !== textureLoadToken || !showCameraTexture.value) {
       return
     }
-    quadTextureSource = image
-    applyQuadTexture(image, lastQuadYawDeg)
+    if (!uploadQuadTexture(image)) {
+      return
+    }
+    applyQuadTexture(lastQuadYawDeg)
   }
   image.onerror = () => {
     if (token === textureLoadToken) {
@@ -822,7 +894,6 @@ function loadFrameTexture(url: string) {
 }
 
 function clearQuadTexture() {
-  quadTextureSource = null
   quadTextureUrl = ''
   textureLoadToken += 1
   applyQuadFill()
@@ -839,8 +910,13 @@ function applyGroundQuadMaterial(yawDeg: number) {
     }
     return
   }
-  if (quadTextureSource) {
-    applyQuadTexture(quadTextureSource, yawDeg)
+  if (quadTexture) {
+    // 纹理已常驻，每帧只拷内容/更新旋转，不触发材质重建，也就不会出现占位白帧
+    if (groundQuadEntity.polygon.material instanceof cesium.ImageMaterialProperty) {
+      setQuadRotation(yawDeg)
+    } else {
+      applyQuadTexture(yawDeg)
+    }
     return
   }
   if (demoFrameUrl.value) {
@@ -1116,6 +1192,7 @@ onUnmounted(() => {
     socket = null
   }
   if (viewer) {
+    destroyQuadTexture()
     try {
       viewer.destroy()
     } catch {
