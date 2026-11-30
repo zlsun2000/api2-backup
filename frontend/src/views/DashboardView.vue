@@ -21,7 +21,11 @@ const airports = computed(() => overview.value?.airports ?? null)
 const aircraft = computed(() => overview.value?.aircraft ?? null)
 const devices = computed(() => overview.value?.devices ?? [])
 const locatedCount = computed(
-  () => devices.value.filter((device) => device.latitude !== null && device.longitude !== null).length,
+  () =>
+    devices.value.filter(
+      (device) =>
+        typeof device.latitude === 'number' && typeof device.longitude === 'number',
+    ).length,
 )
 const onlineTotal = computed(() =>
   overview.value ? overview.value.airports.online + overview.value.aircraft.online : null,
@@ -69,7 +73,7 @@ function onlinePercent(stats: DeviceStats | null): string {
 }
 
 function formatCoord(device: DashboardDevice): string {
-  if (device.latitude === null || device.longitude === null) {
+  if (typeof device.latitude !== 'number' || typeof device.longitude !== 'number') {
     return '位置未知'
   }
   return `${device.latitude.toFixed(5)}, ${device.longitude.toFixed(5)}`
