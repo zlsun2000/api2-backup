@@ -8353,3 +8353,309 @@ Render pre processor: 0
 2026-11-30 13:13:39.982 [070:085][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=250, ms since last received data=1, rtt=100, pings_since_last_response=
 2026-11-30 13:13:39.982 [070:086][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=19815, ms since last received data=10340473, rtt=100, pings_since_last_response=
 2026-11-30 13:13:39.982 [070:086][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=19871, ms since last received data=10340473, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.057 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:161][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.058 [070:162][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:40.233 [070:336][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=501, ms since last received data=52, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.233 [070:336][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=20066, ms since last received data=10340724, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.233 [070:336][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=20122, ms since last received data=10340724, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.483 [070:587][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=752, ms since last received data=2, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.483 [070:587][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=20317, ms since last received data=10340975, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.483 [070:587][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=20373, ms since last received data=10340975, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.734 [070:837][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=1002, ms since last received data=19, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.734 [070:837][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=20567, ms since last received data=10341225, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.734 [070:837][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=20623, ms since last received data=10341225, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.984 [071:087][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=1252, ms since last received data=2, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.984 [071:087][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=20817, ms since last received data=10341475, rtt=100, pings_since_last_response=
+2026-11-30 13:13:40.984 [071:087][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=20873, ms since last received data=10341475, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.234 [071:337][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=1502, ms since last received data=52, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.234 [071:337][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=21067, ms since last received data=10341725, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.234 [071:338][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=21123, ms since last received data=10341725, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.484 [071:588][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=1753, ms since last received data=2, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.484 [071:588][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=21318, ms since last received data=10341976, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.484 [071:588][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=21374, ms since last received data=10341976, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.734 [071:838][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=2003, ms since last received data=19, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.734 [071:838][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=21568, ms since last received data=10342226, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.734 [071:838][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=21624, ms since last received data=10342226, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.882 [071:986][2154891] (rtp_video_stream_receiver2.cc:1332): Packet received on SSRC: 1 with payload type: 96, timestamp: 6310440, sequence number: 24565, arrival time: 10342374052 us
+2026-11-30 13:13:41.984 [072:088][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=2253, ms since last received data=2, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.984 [072:088][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=21818, ms since last received data=10342476, rtt=100, pings_since_last_response=
+2026-11-30 13:13:41.984 [072:088][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=21874, ms since last received data=10342476, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.061 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:165][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.062 [072:166][2154890] (network.cc:155): Ignore link local IP:fe80:0:0:x:x:x:x:x
+2026-11-30 13:13:42.234 [072:338][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=2503, ms since last received data=52, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.234 [072:338][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=22068, ms since last received data=10342726, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.234 [072:338][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=22124, ms since last received data=10342726, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.234 [072:338][2154890] (connection.cc:1020): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: Sending STUN ping, id=6f33772b7244304e32576957, nomination=0
+2026-11-30 13:13:42.234 [072:338][2154890] (connection.cc:1537): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: Sent STUN BINDING request, id=6f33772b7244304e32576957, use_candidate=1, nomination=0
+2026-11-30 13:13:42.235 [072:338][2154890] (connection.cc:1419): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWI|S|0|0|476153789951|0]: Received STUN BINDING response, id=6f33772b7244304e32576957, code=0, rtt=0, pings_since_last_response=6f33772b7244304e32576957 
+2026-11-30 13:13:42.235 [072:338][2154890] (connection.cc:352): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: set_state
+2026-11-30 13:13:42.484 [072:588][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=250, ms since last received data=2, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.484 [072:588][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=22318, ms since last received data=10342976, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.484 [072:588][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=22374, ms since last received data=10342976, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.734 [072:838][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=500, ms since last received data=18, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.734 [072:838][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=22568, ms since last received data=10343226, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.734 [072:838][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=22624, ms since last received data=10343226, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.984 [073:088][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=750, ms since last received data=1, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.984 [073:088][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=22818, ms since last received data=10343476, rtt=100, pings_since_last_response=
+2026-11-30 13:13:42.985 [073:088][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=22874, ms since last received data=10343476, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.235 [073:339][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=1001, ms since last received data=52, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.235 [073:339][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=23069, ms since last received data=10343727, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.235 [073:339][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=23125, ms since last received data=10343727, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.485 [073:589][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=1251, ms since last received data=1, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.485 [073:589][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=23319, ms since last received data=10343977, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.485 [073:589][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=23375, ms since last received data=10343977, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.735 [073:839][2154890] (connection.cc:927): Conn[7800da20:0:Net[eth0:192.168.168.x/24:Ethernet:id=2]:rWhuaMCM:1:0:prflx:udp:10.42.0.x:55138->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|S|0|0|476153789951|0]: UpdateState(), ms since last received response=1501, ms since last received data=16, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.735 [073:839][2154890] (connection.cc:927): Conn[7800ebe0:0:Net[flannel.1:10.42.0.x/32:Unknown:id=3]:U7YWlZu7:1:0:prflx:udp:10.42.0.x:57258->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476153921023|2]: UpdateState(), ms since last received response=23569, ms since last received data=10344227, rtt=100, pings_since_last_response=
+2026-11-30 13:13:43.735 [073:839][2154890] (connection.cc:927): Conn[7800fc10:0:Net[cni0:10.42.0.x/20:Unknown:id=1]:dIgTi6V1:1:0:prflx:udp:10.42.0.x:59922->3MH1macx:1:110:host:udp:47.119.187.x:31100|CRWS|-|0|0|476154052095|0]: UpdateState(), ms since last received response=23625, ms since last received data=10344227, rtt=100, pings_since_last_response=
