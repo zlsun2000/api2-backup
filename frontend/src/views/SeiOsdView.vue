@@ -220,7 +220,7 @@ const banner = computed<{ tone: string; title: string; text: string } | null>(()
     return {
       tone: 'info',
       title: '尚未建立 SEI 订阅会话',
-      text: '点击「开始订阅」后，后端会拉取 WHEP 直播流并订阅 ArSeiInfo / FovSeiInfo。',
+      text: '点击「播放演示 SEI」用内置录制航线模拟推送，或点击「真实订阅」拉取 WHEP 码流并订阅 ArSeiInfo / FovSeiInfo。',
     }
   }
   if (!session.value.liveStarted) {
@@ -449,7 +449,8 @@ async function bootstrap() {
   bootstrapped = true
   await loadStatus()
   if (!session.value?.active) {
-    await startSession()
+    // 默认进入演示回放：模拟器码流不含 SEI，直接播放内置录制航线
+    await startDemo()
   }
 }
 
@@ -490,8 +491,9 @@ function addPoint(color: any, size: number): any {
 }
 
 /**
- * 卫星底图：优先 Esri World Imagery（WGS84/Web 墨卡托，与 SEI 坐标对齐），
- * 连续失败时退回高德卫星瓦片；两者都不可用时保留深色地球，不影响视锥绘制。
+ * 卫星底图：瓦片统一经后端同源代理（/api/imagery），避免浏览器直连外网瓦片时的
+ * CORS / 网络受限问题。优先 Esri World Imagery（WGS84/Web 墨卡托，与 SEI 坐标对齐），
+ * 连续失败时退回高德卫星；两者都不可用时保留深色地球，不影响视锥绘制。
  */
 function addSatelliteImagery() {
   if (!viewer || !cesium) {
@@ -500,45 +502,43 @@ function addSatelliteImagery() {
   const layers = viewer.imageryLayers
   const tilingScheme = new cesium.WebMercatorTilingScheme()
 
+  const addLayer = (source: 'esri' | 'gaode', maximumLevel: number, onFailed?: () => void) => {
+    const provider = new cesium.UrlTemplateImageryProvider({
+      url: `/api/imagery/${source}/{z}/{x}/{y}`,
+      tilingScheme,
+      maximumLevel,
+      credit: source === 'esri' ? 'Esri World Imagery' : 'AutoNavi',
+    })
+    const layer = layers.addImageryProvider(provider)
+    let failures = 0
+    provider.errorEvent.addEventListener(() => {
+      failures += 1
+      if (!onFailed || failures !== 6) {
+        return
+      }
+      try {
+        layers.remove(layer, true)
+      } catch {
+        // 图层已移除
+      }
+      onFailed()
+    })
+    viewer?.scene.requestRender()
+  }
+
   const addGaode = () => {
     try {
-      const provider = new cesium.UrlTemplateImageryProvider({
-        url: 'https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}',
-        subdomains: ['1', '2', '3', '4'],
-        tilingScheme,
-        maximumLevel: 18,
-        credit: 'AutoNavi',
-      })
-      layers.addImageryProvider(provider)
-      viewer?.scene.requestRender()
+      addLayer('gaode', 18)
     } catch (error) {
       console.warn('[SEI] 高德卫星底图不可用', error)
     }
   }
 
   try {
-    const provider = new cesium.UrlTemplateImageryProvider({
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      tilingScheme,
-      maximumLevel: 19,
-      credit: 'Esri World Imagery',
-    })
-    const layer = layers.addImageryProvider(provider)
-    let failures = 0
-    provider.errorEvent.addEventListener(() => {
-      failures += 1
-      if (failures !== 6) {
-        return
-      }
+    addLayer('esri', 19, () => {
       console.warn('[SEI] Esri 卫星底图连续失败，切换高德卫星')
-      try {
-        layers.remove(layer, true)
-      } catch {
-        // 图层已移除
-      }
       addGaode()
     })
-    viewer.scene.requestRender()
   } catch (error) {
     console.warn('[SEI] Esri 卫星底图初始化失败，切换高德卫星', error)
     addGaode()

@@ -370,7 +370,8 @@ live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 
 ### 前端可视化
 
-- Cesium `Viewer` 默认关闭内置底图，按优先级加载卫星瓦片：先 Esri World Imagery（WGS84 / Web 墨卡托，与 SEI 经纬度严格对齐），连续 6 次瓦片请求失败或 provider 构造异常时自动回退高德卫星（GCJ-02，存在偏移但可用），两者都失败保留深色地球；卫星层通过 `UrlTemplateImageryProvider` + `WebMercatorTilingScheme` 加载，`baseLayer:false` 避免叠加低分辨率离线地图；
+- Cesium `Viewer` 默认关闭内置底图，卫星瓦片统一经**后端同源代理** `/api/imagery/{esri|gaode}/{z}/{x}/{y}` 加载（`ImageryProxyController`，服务器出口拉取 + 24 小时浏览器缓存 + 进程内 LRU），避免浏览器直连外网瓦片时的 CORS / 网络受限导致深色地球；
+- 底图优先级：先 Esri World Imagery（WGS84 / Web 墨卡托，与 SEI 经纬度严格对齐），连续 6 次瓦片请求失败或 provider 构造异常时自动回退高德卫星（GCJ-02，存在偏移但可用），两者都失败保留深色地球；卫星层通过 `UrlTemplateImageryProvider` + `WebMercatorTilingScheme` 加载，`baseLayer:false` 避免叠加低分辨率离线地图；
 - 程序化绘制机身、四臂与旋翼；
 - 相机三轴：前向红、右向绿、上向蓝，长度 9 m；
 - 视锥：由 `poseYaw/posePitch/poseRoll` 与 `hFovDeg/vFovDeg` 计算 NED→ENU 方向，4 条棱边 + 远平面闭环，长度可在 20–220 m 调整；
