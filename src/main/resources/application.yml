@@ -1,0 +1,14 @@
+server:
+  # 8080 已被环境占用，后端使用 8081；仅监听本机，由前端 Vite 代理 /api 访问
+  address: 127.0.0.1
+  port: 8081
+
+spring:
+  application:
+    name: cangqiong-starlink-uav-platform
+  jackson:
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    root: INFO

@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
+import AppHeader from './components/AppHeader.vue'
+import AiCopilot from './components/AiCopilot.vue'
+import {
+  fetchCurrentUser,
+  fetchPlatformInfo,
+  type CurrentUser,
+  type PlatformInfo,
+} from './api/platform'
+
+const fallbackPlatform: PlatformInfo = {
+  name: '苍穹星链无人机管理平台',
+  shortName: '苍穹·星链',
+  slogan: 'UAV OPERATIONS CENTER',
+  version: '0.1.0',
+}
+
+const fallbackUser: CurrentUser = {
+  account: 'admin',
+  displayName: '平台管理员',
+  role: 'ADMIN',
+  avatarText: '管',
+}
+
+const platform = ref<PlatformInfo>(fallbackPlatform)
+const user = ref<CurrentUser>(fallbackUser)
+const route = useRoute()
+
+function syncDocumentTitle() {
+  const pageTitle = route.meta.title as string | undefined
+  document.title = pageTitle
+    ? `${pageTitle} · ${platform.value.shortName}`
+    : platform.value.name
+}
+
+onMounted(async () => {
+  const [platformResult, userResult] = await Promise.allSettled([
+    fetchPlatformInfo(),
+    fetchCurrentUser(),
+  ])
+
+  if (platformResult.status === 'fulfilled') {
+    platform.value = platformResult.value
+  }
+  if (userResult.status === 'fulfilled') {
+    user.value = userResult.value
+  }
+  syncDocumentTitle()
+})
+
+watch(platform, syncDocumentTitle)
+watch(() => route.fullPath, syncDocumentTitle)
+</script>
+
+<template>
+  <div class="app-shell">
+    <AppHeader :platform="platform" :user="user" />
+    <main class="app-main">
+      <RouterView />
+    </main>
+    <AiCopilot />
+  </div>
+</template>

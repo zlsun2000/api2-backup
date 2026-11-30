@@ -1,6 +1,8 @@
 # 构建产物与依赖缓存不进版本库；libs/ 的 SDK jar 需要随仓库提交才能离线构建
 target/
 node_modules/
+dist/
+*.log
 .env
 .env.local
 .env.*.local

@@ -1,6 +1,9 @@
-# 设备列表页面
+# 设备列表页面（旧版独立页面）
 
-零依赖的设备列表页面，使用本地示例数据展示无人机与机场设备。页面随 Java 服务打包，也可作为静态页面独立运行。
+> 新版平台已迁移到 `frontend/` 下的 Vue 3 框架，本目录仅保留早期的独立静态页面作为参考，
+> 不再由 Spring Boot 服务提供访问。
+
+零依赖的设备列表页面，使用本地示例数据展示无人机与机场设备。
 
 ## 功能
 
@@ -9,25 +12,7 @@
 - 关键字搜索：名称、型号、SN、所属区域
 - 筛选结果为空时展示空状态，可一键清除筛选
 
-## 运行
-
-### 方式一：随 Java 服务运行（推荐）
-
-在项目根目录执行：
-
-```bash
-mvn package
-java -jar target/standard-app.jar
-```
-
-浏览器访问 <http://localhost:9090/devices/>。访问 `/` 会自动跳转到该地址，`/health` 仍返回 `UP`。
-自定义端口：
-
-```bash
-APP_PORT=9091 java -jar target/standard-app.jar
-```
-
-### 方式二：作为独立静态页面运行
+## 独立运行
 
 ```bash
 python3 -m http.server 8000 --directory web/device-list
@@ -44,7 +29,6 @@ python3 -m http.server 8000 --directory web/device-list
 | `data.js` | 本地示例设备数据 |
 | `filters.js` | 状态 + 关键字筛选逻辑（浏览器 / Node 通用） |
 | `app.js` | 渲染、筛选交互、空状态切换 |
-| `README.md` | 本文档（不会被打进 jar） |
 
 ## 校验筛选逻辑
 
