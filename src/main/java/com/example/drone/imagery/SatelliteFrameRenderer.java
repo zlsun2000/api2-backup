@@ -49,7 +49,9 @@ public class SatelliteFrameRenderer {
     public static final int FRAME_HEIGHT = 270;
 
     private static final int BACKGROUND = 0xFF0F1A28;
-    private static final float JPEG_QUALITY = 0.72f;
+    /** 演示录制按最高画质编码，不做有损压缩妥协。 */
+    private static final float JPEG_QUALITY = 1.0f;
+    /** 最高画质下单帧约 100–130 KB；缓存整轮 1200 帧（约 150 MB），循环播放时无需重渲染。 */
     private static final int FRAME_CACHE_LIMIT = 1200;
     /** 预取范围：覆盖整条椭圆航线及相机前视落点。 */
     private static final double PREFETCH_RADIUS_M = 900.0;
@@ -255,7 +257,7 @@ public class SatelliteFrameRenderer {
             ImageWriteParam param = writer.getDefaultWriteParam();
             param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
             param.setCompressionQuality(JPEG_QUALITY);
-            ByteArrayOutputStream out = new ByteArrayOutputStream(32_768);
+            ByteArrayOutputStream out = new ByteArrayOutputStream(65_536);
             try (ImageOutputStream stream = ImageIO.createImageOutputStream(out)) {
                 writer.setOutput(stream);
                 writer.write(null, new IIOImage(image, null, null), param);
