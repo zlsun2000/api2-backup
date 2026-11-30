@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设备列表 · 无人机与机场</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <div class="page-heading">
+        <p class="eyebrow">设备管理</p>
+        <h1>设备列表</h1>
+        <p class="subtitle">查看当前接入的无人机与机场设备，并按在线状态筛选。</p>
+      </div>
+      <p class="page-summary" id="page-summary" aria-live="polite"></p>
+    </header>
+
+    <section class="toolbar" aria-label="设备筛选">
+      <div class="status-filter" role="group" aria-label="按在线状态筛选">
+        <button type="button" class="filter-btn is-active" data-status="all" aria-pressed="true">
+          全部 <span class="filter-count" data-count="all">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-status="online" aria-pressed="false">
+          在线 <span class="filter-count" data-count="online">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-status="offline" aria-pressed="false">
+          离线 <span class="filter-count" data-count="offline">0</span>
+        </button>
+      </div>
+
+      <div class="search-field">
+        <label class="sr-only" for="device-search">搜索设备</label>
+        <svg class="search-field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="m16 16 4 4" />
+        </svg>
+        <input
+          id="device-search"
+          class="search-field__input"
+          type="search"
+          placeholder="搜索名称、型号、SN 或区域"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+    </section>
+
+    <p class="result-meta" id="result-meta" aria-live="polite"></p>
+
+    <ul class="device-grid" id="device-grid" aria-label="设备列表"></ul>
+
+    <section class="empty-state" id="empty-state" aria-labelledby="empty-title" hidden>
+      <svg class="empty-state__art" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <circle cx="60" cy="60" r="44" fill="#f2f5f9" />
+        <circle cx="60" cy="60" r="44" fill="none" stroke="#e4e9f0" stroke-dasharray="4 6" />
+        <g stroke="#98a2b3" stroke-width="2.5" stroke-linecap="round" fill="none">
+          <path d="M52 52a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z" fill="#fff" />
+          <path d="M46 54 38 46M74 54l8-8M46 66l-8 8M74 66l8 8" />
+        </g>
+        <circle cx="36" cy="44" r="4" fill="#d0d5dd" />
+        <circle cx="84" cy="44" r="4" fill="#d0d5dd" />
+        <circle cx="36" cy="76" r="4" fill="#d0d5dd" />
+        <circle cx="84" cy="76" r="4" fill="#d0d5dd" />
+      </svg>
+      <h2 id="empty-title">暂无设备</h2>
+      <p id="empty-desc">当前还没有接入任何设备，添加设备后将显示在这里。</p>
+      <button type="button" class="empty-reset" id="empty-reset" hidden>清除筛选</button>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="filters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
