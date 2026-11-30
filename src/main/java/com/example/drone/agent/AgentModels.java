@@ -71,6 +71,8 @@ public final class AgentModels {
             String summary,
             String status,
             String error,
+            /** 执行结束后的自然语言汇报（成功/失败/取消），由 LLM 生成，失败时回退为结构化摘要。 */
+            String report,
             String createdAt,
             String confirmedAt,
             List<StepView> steps
@@ -255,6 +257,7 @@ public final class AgentModels {
         private volatile String status;
         private volatile String error;
         private volatile String confirmedAt;
+        private volatile String report;
 
         public AgentPlan(
                 String planId,
@@ -324,6 +327,14 @@ public final class AgentModels {
             this.confirmedAt = value;
         }
 
+        public String report() {
+            return report;
+        }
+
+        public void report(String value) {
+            this.report = value;
+        }
+
         public List<AgentStep> steps() {
             return steps;
         }
@@ -358,6 +369,7 @@ public final class AgentModels {
                     summary,
                     status,
                     error,
+                    report,
                     createdAt,
                     confirmedAt,
                     stepViews

@@ -40,6 +40,8 @@ export interface AgentPlanView {
   summary?: string | null
   status: PlanStatus
   error?: string | null
+  /** 执行结束后的自然语言汇报（成功/失败/取消）；未结束时为空 */
+  report?: string | null
   createdAt: string
   confirmedAt?: string | null
   steps: AgentStepView[]

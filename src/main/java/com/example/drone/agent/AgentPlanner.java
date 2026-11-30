@@ -239,6 +239,98 @@ public class AgentPlanner {
         return parseDraft(text.toString());
     }
 
+    /**
+     * 执行结束后让 LLM 用中文向用户汇报本次任务结果。
+     *
+     * <p>只做“结果转述”，不再规划新动作；任何异常都返回 null，
+     * 由 {@link AgentService} 回退为确定性的结构化摘要，保证一定能汇报。</p>
+     */
+    public String summarizeExecution(AgentModels.PlanView plan) {
+        if (plan == null) {
+            return null;
+        }
+        try {
+            StringBuilder data = new StringBuilder();
+            data.append("用户原始需求：").append(plan.userMessage() == null ? "" : plan.userMessage()).append('\n');
+            data.append("计划目标：").append(plan.summary() == null ? "" : plan.summary()).append('\n');
+            data.append("最终状态：").append(plan.status()).append('\n');
+            if (plan.error() != null && !plan.error().isBlank()) {
+                data.append("失败原因：").append(plan.error()).append('\n');
+            }
+            data.append("步骤明细：\n");
+            int index = 1;
+            List<AgentModels.StepView> steps = plan.steps() == null ? List.of() : plan.steps();
+            for (AgentModels.StepView step : steps) {
+                data.append(index++).append(". 工具=").append(step.tool())
+                        .append("；状态=").append(step.status()).append('\n');
+                if (step.arguments() != null && !step.arguments().isEmpty()) {
+                    data.append("   参数：").append(truncate(compact(step.arguments()), 500)).append('\n');
+                }
+                if (step.result() != null && !step.result().isBlank()) {
+                    data.append("   结果：").append(truncate(step.result(), 1600)).append('\n');
+                }
+                if (step.error() != null && !step.error().isBlank()) {
+                    data.append("   错误：").append(truncate(step.error(), 600)).append('\n');
+                }
+            }
+            String system = """
+                    你是「苍穹星链无人机管理平台」的 AI 飞行助手，刚刚按已确认的计划执行完任务。
+                    请根据给出的执行明细，用中文向用户做最终汇报：
+                    1. 第一句明确整体结果（成功、部分失败或失败）；
+                    2. 再分点说明每一步做了什么、关键结果（设备/任务名称、数量、状态、时间等具体信息），失败时说明原因和下一步建议；
+                    3. 只依据执行明细，不要编造未出现的数据；明细为空时说明没有可汇报的数据；
+                    4. 不要输出 JSON、Markdown 代码块或标题，直接输出纯文本，控制在 300 字以内。
+                    """;
+            String text = requestText(system, data.toString(), 700);
+            return text == null || text.isBlank() ? null : text.trim();
+        } catch (Exception error) {
+            log.warn("生成执行汇报失败：{}", error.getMessage());
+            return null;
+        }
+    }
+
+    /** 简单文本补全（Anthropic 兼容 messages 接口），返回全部 text 块拼接。 */
+    private String requestText(String system, String user, int maxTokens) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", llmModel);
+        body.put("max_tokens", maxTokens);
+        body.put("system", system);
+        body.put("messages", List.of(Map.of("role", "user", "content", user)));
+        HttpRequest request = HttpRequest.newBuilder(URI.create(llmBaseUrl + "/v1/messages"))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json")
+                .header("anthropic-version", "2023-06-01")
+                .header("x-api-key", llmApiKey == null ? "" : llmApiKey)
+                .header("authorization", "Bearer " + (llmAuthToken == null ? "" : llmAuthToken))
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
+                .build();
+        HttpResponse<String> response = httpClient.send(request,
+                HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("LLM HTTP " + response.statusCode() + "："
+                    + truncate(response.body(), 300));
+        }
+        JsonNode root = objectMapper.readTree(response.body());
+        StringBuilder text = new StringBuilder();
+        JsonNode content = root.path("content");
+        if (content.isArray()) {
+            for (JsonNode block : content) {
+                if ("text".equals(block.path("type").asText())) {
+                    text.append(block.path("text").asText(""));
+                }
+            }
+        }
+        return text.toString();
+    }
+
+    private String compact(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception ignored) {
+            return String.valueOf(value);
+        }
+    }
+
     private String systemPrompt(List<AgentModels.ToolSummary> tools) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("""

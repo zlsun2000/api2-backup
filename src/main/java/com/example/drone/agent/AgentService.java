@@ -286,7 +286,72 @@ public class AgentService {
                 plan.error("存在未成功的步骤");
             }
         }
-        publish(plan, "done", null, "执行结束：" + plan.status());
+        // 执行结束一定要向用户汇报：优先让 LLM 根据真实执行结果生成自然语言总结，
+        // 调用失败或取消时回退为确定性的结构化摘要，避免“跑完没有任何反馈”。
+        String report = buildFallbackReport(plan);
+        if (!AgentModels.STATUS_CANCELED.equals(plan.status())) {
+            try {
+                String aiReport = planner.summarizeExecution(plan.view());
+                if (aiReport != null && !aiReport.isBlank()) {
+                    report = aiReport;
+                }
+            } catch (RuntimeException error) {
+                log.debug("生成执行汇报失败，使用结构化摘要：{}", error.getMessage());
+            }
+        }
+        plan.report(report);
+        publish(plan, "done", null, report);
+    }
+
+    /** 不依赖 LLM 的兜底汇报：状态 + 每步工具、结果摘要或错误。 */
+    private String buildFallbackReport(AgentModels.AgentPlan plan) {
+        StringBuilder text = new StringBuilder();
+        List<AgentModels.AgentStep> steps = plan.steps();
+        long success = steps.stream()
+                .filter(step -> AgentModels.STEP_SUCCESS.equals(step.status()))
+                .count();
+        switch (plan.status()) {
+            case AgentModels.STATUS_SUCCESS ->
+                    text.append("任务执行完成：共 ").append(steps.size()).append(" 步，全部成功。\n");
+            case AgentModels.STATUS_FAILED -> {
+                text.append("任务执行失败：共 ").append(steps.size())
+                        .append(" 步，成功 ").append(success).append(" 步。\n");
+                if (plan.error() != null) {
+                    text.append("原因：").append(plan.error()).append('\n');
+                }
+            }
+            case AgentModels.STATUS_CANCELED -> text.append("任务已取消，未执行完的步骤已跳过。\n");
+            default -> text.append("执行结束：").append(plan.status()).append('\n');
+        }
+        int index = 1;
+        for (AgentModels.AgentStep step : steps) {
+            text.append(index++).append(". ").append(step.tool()).append("：");
+            if (AgentModels.STEP_SUCCESS.equals(step.status())) {
+                text.append("成功");
+                String snippet = oneLine(step.result(), 200);
+                if (!snippet.isEmpty()) {
+                    text.append("，结果摘要：").append(snippet);
+                }
+            } else if (AgentModels.STEP_FAILED.equals(step.status())) {
+                text.append("失败");
+                String snippet = oneLine(step.error(), 200);
+                if (!snippet.isEmpty()) {
+                    text.append("，原因：").append(snippet);
+                }
+            } else {
+                text.append("未执行");
+            }
+            text.append('\n');
+        }
+        return text.toString().trim();
+    }
+
+    private static String oneLine(String value, int max) {
+        if (value == null || value.isBlank()) {
+            return "";
+        }
+        String line = value.replaceAll("\\s+", " ").trim();
+        return line.length() <= max ? line : line.substring(0, max) + "…";
     }
 
     private void applyConfirmFlag(String tool, Map<String, Object> arguments) {

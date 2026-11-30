@@ -5,6 +5,7 @@ import {
   cancelAgentPlan,
   confirmAgentPlan,
   confirmAgentStep,
+  fetchAgentPlan,
   fetchAgentTools,
   type AgentEvent,
   type AgentPlanView,
@@ -73,6 +74,11 @@ let reconnectTimer: number | null = null
 let toolCountLoaded = false
 let messageSeq = 0
 let disposed = false
+/** 已经向用户汇报过结果的计划，避免 WebSocket 与轮询重复播报 */
+const reportedPlans = new Set<string>()
+/** 计划执行中的兜底轮询定时器（WebSocket 断线时仍能拿到最终结果与汇报） */
+const pollTimers = new Map<string, number>()
+const activePolls = new Set<string>()
 
 const canSend = computed(() => input.value.trim().length > 0 && !sending.value)
 const socketLabel = computed(() => {
@@ -133,6 +139,107 @@ function progressScore(plan: AgentPlanView): number {
   return settled + (terminal ? 100 : 0)
 }
 
+function isTerminalPlan(plan: AgentPlanView): boolean {
+  return plan.status === 'SUCCESS' || plan.status === 'FAILED' || plan.status === 'CANCELED'
+}
+
+function truncateLine(text: string, max: number): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+  return line.length <= max ? line : `${line.slice(0, max)}…`
+}
+
+/** 后端未返回 report（例如旧数据或轮询兜底）时，在前端按步骤拼一份结构化汇报。 */
+function buildLocalReport(plan: AgentPlanView): string {
+  const steps = plan.steps ?? []
+  const success = steps.filter((step) => step.status === 'SUCCESS').length
+  const lines: string[] = []
+  if (plan.status === 'SUCCESS') {
+    lines.push(`任务执行完成：共 ${steps.length} 步，全部成功。`)
+  } else if (plan.status === 'FAILED') {
+    lines.push(`任务执行失败：共 ${steps.length} 步，成功 ${success} 步。`)
+  } else if (plan.status === 'CANCELED') {
+    lines.push('任务已取消，未执行完的步骤已跳过。')
+  } else {
+    lines.push(`执行结束：${plan.status}`)
+  }
+  if (plan.error) {
+    lines.push(`原因：${plan.error}`)
+  }
+  steps.forEach((step, index) => {
+    let line = `${index + 1}. ${step.tool}：${STEP_LABELS[step.status] || step.status}`
+    const source = step.status === 'FAILED' ? step.error || '' : step.result || ''
+    const snippet = truncateLine(source, 160)
+    if (snippet) {
+      line += `，${step.status === 'FAILED' ? '原因' : '结果摘要'}：${snippet}`
+    }
+    lines.push(line)
+  })
+  return lines.join('\n')
+}
+
+/** 计划进入终态后，在对话里补一条 AI 汇报（每份计划只播报一次）。 */
+function reportTerminalPlan(plan: AgentPlanView, eventMessage?: string) {
+  if (!isTerminalPlan(plan)) return
+  if ((plan.steps?.length ?? 0) === 0) return
+  if (reportedPlans.has(plan.planId)) return
+  // 后端在 generateReport 完成前可能已把状态置为终态：轮询拿到这种中间态时先等汇报，
+  // 避免用前端兜底摘要抢在 AI 汇报前面播报。
+  if (!plan.report?.trim() && !eventMessage) return
+  reportedPlans.add(plan.planId)
+  stopPolling(plan.planId)
+  const report = plan.report?.trim()
+  const generic = !eventMessage || eventMessage.startsWith('执行结束：')
+  const text =
+    report ||
+    (generic || plan.status === 'CANCELED'
+      ? buildLocalReport(plan)
+      : eventMessage || buildLocalReport(plan))
+  appendMessage(newMessage('assistant', text))
+}
+
+function stopPolling(planId: string) {
+  const timer = pollTimers.get(planId)
+  if (timer !== undefined) {
+    window.clearTimeout(timer)
+    pollTimers.delete(planId)
+  }
+  activePolls.delete(planId)
+}
+
+/** WebSocket 不可靠或漏事件时，计划执行期间用 HTTP 轮询兜底，确保终态与汇报一定送达。 */
+function startPolling(planId: string) {
+  if (activePolls.has(planId)) return
+  activePolls.add(planId)
+  let attempts = 0
+  const tick = async () => {
+    pollTimers.delete(planId)
+    if (disposed) {
+      activePolls.delete(planId)
+      return
+    }
+    attempts += 1
+    try {
+      const latest = await fetchAgentPlan(planId)
+      applyPlan(latest)
+      if (isTerminalPlan(latest)) {
+        // 终态但汇报还没生成完：继续轮询几次，等 report 落库后再展示
+        if (latest.report?.trim() || attempts >= 5) {
+          activePolls.delete(planId)
+          return
+        }
+      }
+    } catch {
+      // 瞬时失败继续轮询
+    }
+    if (!disposed && attempts < 300) {
+      pollTimers.set(planId, window.setTimeout(tick, 2000))
+    } else {
+      activePolls.delete(planId)
+    }
+  }
+  pollTimers.set(planId, window.setTimeout(tick, 1500))
+}
+
 function applyPlan(plan: AgentPlanView, eventMessage?: string) {
   const current = plans[plan.planId]
   if (current && progressScore(current) > progressScore(plan)) {
@@ -145,6 +252,10 @@ function applyPlan(plan: AgentPlanView, eventMessage?: string) {
   if (eventMessage) {
     pushLog(plan.planId, eventMessage)
   }
+  if (plan.status === 'RUNNING') {
+    startPolling(plan.planId)
+  }
+  reportTerminalPlan(plan, eventMessage)
 }
 
 function openPanel() {
@@ -316,6 +427,11 @@ onUnmounted(() => {
     window.clearTimeout(reconnectTimer)
     reconnectTimer = null
   }
+  for (const timer of pollTimers.values()) {
+    window.clearTimeout(timer)
+  }
+  pollTimers.clear()
+  activePolls.clear()
   if (socket) {
     socket.close()
     socket = null
