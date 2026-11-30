@@ -40,6 +40,12 @@
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
 
+    <!-- SEI / OSD 实时遥测通过 WebSocket 推送到前端 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-websocket</artifactId>
+    </dependency>
+
     <!-- DJI FlightHub SDK，后续设备接入 / 驾驶舱 / 航线等模块使用 -->
     <dependency>
       <groupId>com.dji.flighthubsdk</groupId>

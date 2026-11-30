@@ -271,6 +271,113 @@ curl -s http://47.119.187.177:9090/api/waylines
 curl -s http://47.119.187.177:9090/api/waylines/3bf0db37-0a95-46c4-85a9-0f91f7f478d2
 ```
 
+## 任务管理
+
+任务管理页面为 `/tasks`，对应后端 `/api/tasks`。数据来自 FlightHub SDK 的航线任务与任务事件推送，支持列表、状态筛选、创建立即任务、查看详情与状态轨迹、暂停/恢复，以及飞行记录回放。
+
+### 接口
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/tasks?page=1&pageSize=10&status=2&status=3` | 分页任务列表，`status` 可重复；未传 `sn` 时后端自动按当前设备拓扑补齐 |
+| `POST /api/tasks` | 创建任务，立即任务传 `taskType: 1`，创建后由底座自动下发执行 |
+| `GET /api/tasks/{taskId}` | 任务详情 |
+| `GET /api/tasks/{taskId}/events` | 任务状态事件轨迹 |
+| `POST /api/tasks/{taskId}/pause` | 暂停任务 |
+| `POST /api/tasks/{taskId}/resume` | 恢复任务 |
+
+创建请求示例：
+
+```bash
+curl -s -X POST http://47.119.187.177:9090/api/tasks \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "演示立即任务",
+    "waylineId": "3bf0db37-0a95-46c4-85a9-0f91f7f478d2",
+    "dockSn": "PFVL9YICNIJGOR",
+    "droneSn": "PFHSQC5144CS57B1O4N7",
+    "taskType": 1,
+    "rthAltitude": 100,
+    "minBatteryCapacity": 20
+  }'
+```
+
+任务状态：`0 待开始 → 2 执行中 → 3 已暂停 → 2 执行中`，以及 `4 已终止`、`5 成功`、`8 部分执行`、`9 准备中`、`10 起飞排队中`。
+
+### 前端行为
+
+- 列表按“全部 / 待开始 / 执行中 / 已暂停 / 已结束”筛选，每 4 秒静默刷新；
+- 暂停/恢复按钮使用 `actionLocks` + `busyTaskId` 双重锁定，每个操作只发一次请求；请求成功后轮询任务详情，直到进入预期状态（暂停 `3`、恢复 `2`）或超时；
+- 详情面板展示航点进度、RTH 高度、电量阈值、断点续飞与任务事件时间线；
+- 每个任务卡片上的“暂停 / 恢复 / 飞行记录”按钮仅在对应状态可用，避免误操作；
+- 立即任务不一定推送 `WaylineTaskEvent`，后端在详情/列表轮询与暂停/恢复操作时对比状态并补记 `status` / `pause` / `resume` 事件，保证状态轨迹可用。
+
+### 飞行记录回放
+
+飞行记录使用自包含组件 `FlyDataReplay`：先同步加载 Cesium.js，再加载 `fly-data-sdk/index.js`，`taskId` 传任务 UUID，`hostUrl` 为底座前端地址，`api` 使用 `X-User-Token` + `user_id` 鉴权。
+
+```text
+http://47.119.187.177/paasjs-demo/fly-data-sdk/index.js
+http://47.119.187.177/paasjs-demo/fly-data-sdk/index.css
+http://47.119.187.177/paasjs-demo/sdk-runtime/cesium/Cesium.js
+```
+
+回放层使用固定 DOM 骨架（`#wayline-header`、`.project-details`、`.right-micro-app`、`.maps-micro-app`、`#map-app-global`、`#fly-data-app-container`），关闭回放或离开路由时调用 `destroy()`。
+
+底座在任务进入执行态时就生成轨迹记录（`/atc/api/v1/flight-tasks/records/track2`），因此 `recordAvailable` 在 `2/3/4/5/6/7/8` 状态下为 `true`，“飞行记录”按钮不再强制等待终态。
+
+## SEI 与 OSD
+
+页面为 `/sei-osd`，对应后端 `/api/sei` 与 WebSocket `/ws/sei`。后端通过 FlightHub SDK 拉取 WHEP 直播流，订阅 `ArSeiInfo` / `FovSeiInfo`，同时订阅 OSD（位置、姿态、云台、电量、速度、倍率），合并后推送到前端。
+
+### 接口与推送
+
+| 接口 / 地址 | 说明 |
+| --- | --- |
+| `POST /api/sei/start` | 启动直播并订阅 SEI / OSD，可传 `droneSn`、`dockSn`、`payloadIndex` |
+| `POST /api/sei/stop` | 停止订阅并释放全部 listenId |
+| `GET /api/sei/status` | 会话状态、回调计数、码流帧数与 SEI NAL 计数、FOV / 倍率 |
+| `ws://<host>:9090/ws/sei` | 前端 WebSocket，消息类型 `sei` / `osd` / `status` |
+
+WebSocket 消息：
+
+- `sei`：相机位姿（`poseYaw/posePitch/poseRoll`）、来源（`poseSource=sei|osd`）、FOV（`hFovDeg/vFovDeg`）、来源（`fovSource=sei|osd-zoom|default`）、飞机/相机坐标；`fallback=true` 表示码流暂无 SEI，本条由 OSD 推算；
+- `osd`：飞机位置与姿态、云台、模式、电量、速度、机场坐标，`intervalMs` 用于频率对照；
+- `status`：会话状态与回调计数。
+
+### 直播协议桥
+
+底座当前返回 `url_type:"srs"` 的 WHEP 地址，SDK 会把它映射为 SRS provider 导致 `AddChannel` 失败。后端启动本地协议桥（默认 `127.0.0.1:18080`），仅改写 `pf-live` 的 start / update-token 响应为 `agora`，使 SDK 走 WHEP 通道，其余请求透传：
+
+```yaml
+live-stream-bridge-enabled: ${FH_SDK_LIVE_BRIDGE_ENABLED:true}
+live-stream-bridge-port: ${FH_SDK_LIVE_BRIDGE_PORT:18080}
+live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
+```
+
+### 前端可视化
+
+- Cesium `Viewer` 使用离线 NaturalEarthII 底图，程序化绘制机身、四臂与旋翼；
+- 相机三轴：前向红、右向绿、上向蓝，长度 9 m；
+- 视锥：由 `poseYaw/posePitch/poseRoll` 与 `hFovDeg/vFovDeg` 计算 NED→ENU 方向，4 条棱边 + 远平面闭环，长度可在 20–220 m 调整；
+- 贴地四边形：以相机高度对四条视锥射线与地面求交，至少 3 个交点时绘制半透明多边形；
+- 飞行轨迹：飞机移动超过 1.5 m 时追加轨迹点，最多保留 500 点；
+- WebSocket 断线自动重连；面板同时展示 SEI / OSD 推送频率、间隔与最后更新时间，OSD 间隔在 1.5–3 秒时标记“符合约 2 秒一更”。
+
+### 降级与数据来源
+
+飞机停靠机场时码流可能不带 SEI NAL，此时 `seiCount=0`，后端按 OSD 频率推送合成本位姿帧：优先使用“飞机航向 + 云台姿态”，云台未推送时使用飞机姿态；FOV 优先 `FovSeiInfo`，缺失时按 M4TD 广角 84°×50° 与相机倍率缩放。前端明确标注“OSD 合成 / OSD 降级 / 默认广角”，不冒充真实 SEI。飞行中码流携带 SEI 后自动切回 `poseSource=sei`。
+
+为便于定位“回调为 0”的原因，后端通过 `subscribeLiveStream` 统计原始码流帧数与 NAL 类型：`frameCount` 为收到的帧数，`seiNalCount` 为检测到的 H.264 SEI NAL（类型 6）数量，`seiNalPreview` 保留首个 SEI NAL 的十六进制前缀。当前模拟器（模拟O4N7 / 模拟JGOR）的 WHEP 码流实测持续收到帧（约 20 fps），但 NAL 类型只有 5/7/8（IDR/SPS/PPS），`seiNalCount=0`，因此 `ArSeiInfo` / `FovSeiInfo` 不会回调；此时 SEI 降级数据中的位姿、FOV 仍为非零，界面和诊断字段会明确标注来源。
+
+### 验收
+
+```bash
+curl -s -X POST http://47.119.187.177:9090/api/sei/start
+curl -s http://47.119.187.177:9090/api/sei/status
+# 观察 sei / osd 消息类型、intervalMs 与 poseSource / fovSource
+```
+
 ## 页面模块
 
 | 路由 | 页面 | 状态 |
@@ -279,6 +386,6 @@ curl -s http://47.119.187.177:9090/api/waylines/3bf0db37-0a95-46c4-85a9-0f91f7f4
 | `/devices` | 设备管理 | 已接入拓扑树、设备详情、状态快照、OSD 与变更事件 |
 | `/cockpit` | 驾驶舱 | 已接入 FH2 实时画面、飞行状态与两处自定义按钮 |
 | `/wayline-editor` | 航线管理 | 已接入航线库列表、新建与修改 |
-| `/tasks` | 任务管理 | 框架占位 |
-| `/sei-osd` | SEI 与 OSD | 框架占位 |
+| `/tasks` | 任务管理 | 已接入任务列表、创建、详情、暂停/恢复与飞行记录回放 |
+| `/sei-osd` | SEI 与 OSD | 已接入直播订阅、WebSocket 推送与 Cesium 视锥可视化 |
 | `/media` | 媒体管理 | 框架占位 |

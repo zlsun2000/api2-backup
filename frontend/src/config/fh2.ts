@@ -35,6 +35,7 @@ export const WAYLINE_API_BASE = `${FH2_SERVER_HOST}/gateway`
 export const WAYLINE_RUNTIME_DEPS = `${FH2_FRONT_HOST}/paasjs-demo/sdk-runtime`
 export const WAYLINE_SDK_BASE = `${FH2_FRONT_HOST}/paasjs-demo/wayline-edit-sdk`
 export const WAYLINE_CESIUM_BASE = `${WAYLINE_RUNTIME_DEPS}/cesium/`
+export const FLY_DATA_SDK_BASE = `${FH2_FRONT_HOST}/paasjs-demo/fly-data-sdk`
 
 export const DEFAULT_GATEWAY_SN = 'PFVL9YICNIJGOR'
 export const DEFAULT_DRONE_SN = 'PFHSQC5144CS57B1O4N7'

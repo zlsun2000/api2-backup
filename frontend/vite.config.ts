@@ -8,6 +8,12 @@ const proxy: Record<string, ProxyOptions> = {
     target: backend,
     changeOrigin: true,
   },
+  // SEI / OSD 实时推送：/ws/sei -> Spring WebSocket
+  '/ws': {
+    target: backend.replace(/^http/, 'ws'),
+    changeOrigin: true,
+    ws: true,
+  },
 }
 
 export default defineConfig({

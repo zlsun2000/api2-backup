@@ -17,8 +17,11 @@ import com.dji.flighthubsdk.core.DroneOsdModule;
 import com.dji.flighthubsdk.core.JniLibraryLoader;
 import com.dji.flighthubsdk.core.Workspace;
 import com.dji.flighthubsdk.generated.FlightHubSdkErrorCode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,8 +56,10 @@ public class DashboardService {
     private static final long INIT_RETRY_MILLIS = 30_000;
 
     private final FlightHubSdkProperties properties;
+    private final ObjectMapper objectMapper;
     private final ScheduledExecutorService scheduler;
     private final ExecutorService initializer;
+    private SdkLiveStreamBridge liveStreamBridge;
 
     private final ReentrantLock fetchLock = new ReentrantLock();
     private final Object cacheLock = new Object();
@@ -72,8 +77,9 @@ public class DashboardService {
     private volatile String lastFetchError;
     private volatile String lastSummary;
 
-    public DashboardService(FlightHubSdkProperties properties) {
+    public DashboardService(FlightHubSdkProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
+        this.objectMapper = objectMapper;
         this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "fh-sdk-refresher");
             thread.setDaemon(true);
@@ -209,14 +215,41 @@ public class DashboardService {
                 return;
             }
 
-            // 第 2 步：初始化 SDK。
+            // 第 2 步：初始化 SDK。底座当前下发 srs 直播地址，而 SDK 3.3.5 本地构建
+            // 移除了 srs provider；经本地桥把直播标注改写为 agora 后即可走内置 WHEP 通道，
+            // 其余 HTTP 流量原样转发。
+            String sdkAddress = properties.getAddress();
+            String sdkPort = properties.getPort();
+            if (properties.isLiveStreamBridgeEnabled()) {
+                if (liveStreamBridge == null) {
+                    liveStreamBridge = new SdkLiveStreamBridge(properties, objectMapper);
+                }
+                String bridgeAddress = liveStreamBridge.start();
+                if (bridgeAddress != null) {
+                    sdkAddress = bridgeAddress;
+                    sdkPort = String.valueOf(liveStreamBridge.port());
+                } else {
+                    log.warn("直播协议桥未启动，SDK 将直连底座");
+                }
+            }
+
             FlightHubSdkConfig config = new FlightHubSdkConfig();
-            config.setAddress(properties.getAddress());
-            config.setPort(properties.getPort());
+            config.setAddress(sdkAddress);
+            config.setPort(sdkPort);
             config.setNotificationServerAddress(properties.getNotificationServerAddress());
             config.setLogLevel(properties.getLogLevel());
             config.setLogToConsole(true);
             config.setShowVersionInfo(true);
+
+            // Linux 下飞机 DRTC 拉流（SEI 内嵌直播）必须先指定 DRTC 节点配置，
+            // 否则 LiveModule.start 会因 RTC 通道未初始化返回 ERROR_INVALID_PARAM。
+            Path drtcConfig = Path.of("config", "drtc_config_node.json").toAbsolutePath();
+            if (Files.isRegularFile(drtcConfig)) {
+                config.setDrtcConfigPath(drtcConfig.toString());
+                log.info("DRTC 配置路径：{}", drtcConfig);
+            } else {
+                log.warn("未找到 DRTC 配置 {}，SEI 直播拉流可能失败", drtcConfig);
+            }
 
             FlightHubSdkErrorCode initCode = FlightHubSDK.initialize(config);
             if (initCode != FlightHubSdkErrorCode.SUCCESS
@@ -236,7 +269,8 @@ public class DashboardService {
             workspace = currentWorkspace;
             initialized = true;
             sdkMessage = "已连接本地 FlightHub SDK";
-            log.info("FlightHub SDK 初始化成功，网关={}:{}", properties.getAddress(), properties.getPort());
+            log.info("FlightHub SDK 初始化成功，网关={}:{}（上游 {}:{}）",
+                    sdkAddress, sdkPort, properties.getAddress(), properties.getPort());
             refreshNow();
         } catch (Throwable error) {
             sdkMessage = "FlightHub SDK 初始化异常：" + shortMessage(error);
@@ -634,6 +668,10 @@ public class DashboardService {
             }
         } catch (Throwable error) {
             log.warn("关闭 FlightHub SDK 异常：{}", shortMessage(error));
+        } finally {
+            if (liveStreamBridge != null) {
+                liveStreamBridge.stop();
+            }
         }
     }
 

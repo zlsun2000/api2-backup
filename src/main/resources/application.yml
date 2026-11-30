@@ -20,6 +20,11 @@ flighthub:
     auth-header-key: ${FH_SDK_AUTH_HEADER_KEY:user_id}
     auth-header-value: ${FH_SDK_AUTH_HEADER_VALUE:paas_test}
     log-level: ${FH_SDK_LOG_LEVEL:info}
+    # 底座下发 srs 直播地址，SDK 3.3.5 移除了 srs provider；本地桥把直播标注
+    # 改写为 agora，让 SDK 用内置 WHEP 通道拉流。只监听 127.0.0.1，其余流量透传。
+    live-stream-bridge-enabled: ${FH_SDK_LIVE_BRIDGE_ENABLED:true}
+    live-stream-bridge-port: ${FH_SDK_LIVE_BRIDGE_PORT:18080}
+    live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 
 logging:
   level:

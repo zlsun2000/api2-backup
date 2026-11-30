@@ -20,6 +20,9 @@ public class FlightHubSdkProperties {
     private String authHeaderKey = "user_id";
     private String authHeaderValue = "paas_test";
     private String logLevel = "info";
+    private boolean liveStreamBridgeEnabled = true;
+    private int liveStreamBridgePort = 18080;
+    private String liveStreamBridgeUrlType = "agora";
 
     public boolean isEnabled() {
         return enabled;
@@ -75,5 +78,29 @@ public class FlightHubSdkProperties {
 
     public void setLogLevel(String logLevel) {
         this.logLevel = logLevel;
+    }
+
+    public boolean isLiveStreamBridgeEnabled() {
+        return liveStreamBridgeEnabled;
+    }
+
+    public void setLiveStreamBridgeEnabled(boolean liveStreamBridgeEnabled) {
+        this.liveStreamBridgeEnabled = liveStreamBridgeEnabled;
+    }
+
+    public int getLiveStreamBridgePort() {
+        return liveStreamBridgePort;
+    }
+
+    public void setLiveStreamBridgePort(int liveStreamBridgePort) {
+        this.liveStreamBridgePort = liveStreamBridgePort;
+    }
+
+    public String getLiveStreamBridgeUrlType() {
+        return liveStreamBridgeUrlType;
+    }
+
+    public void setLiveStreamBridgeUrlType(String liveStreamBridgeUrlType) {
+        this.liveStreamBridgeUrlType = liveStreamBridgeUrlType;
     }
 }

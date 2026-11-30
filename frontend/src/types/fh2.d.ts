@@ -131,10 +131,58 @@ export interface WaylineEditorConstructor {
   getTopoList(): Promise<unknown[]>
 }
 
+export interface FlyDataReplayAuth {
+  authKeys: string[]
+  headers: () => Record<string, string>
+}
+
+export interface FlyDataReplayOptions {
+  taskId: string
+  hostUrl: string
+  api: {
+    baseUrl: string
+    auth: FlyDataReplayAuth
+  }
+  runtimeDepsBasePath?: string
+  map?: {
+    mode?: 'internal' | 'external'
+    container?: string | HTMLElement
+    env?: {
+      cesiumBaseUrl?: string
+      terrainKey?: string
+      featureGateway?: string[]
+    }
+    topo?: {
+      snList?: string[]
+      pollMs?: number
+      showFullTopo?: boolean
+    }
+  }
+  features?: Record<string, unknown>
+  locale?: { language?: 'zh' | 'en'; messages?: Record<string, unknown> }
+  theme?: Record<string, string>
+}
+
+export interface FlyDataReplayInstance {
+  loadMap(container?: string | HTMLElement): Promise<void>
+  mount(container: string | HTMLElement): void
+  destroy(): void
+  on(event: string, handler: (data: unknown) => void): void
+  off(event: string, handler: (data: unknown) => void): void
+  setTheme(theme: Record<string, string>): void
+  showDeviceTopo(sns: string[]): void
+}
+
+export interface FlyDataReplayConstructor {
+  new (options: FlyDataReplayOptions): FlyDataReplayInstance
+  getTopoList(): Promise<unknown[]>
+}
+
 declare global {
   interface Window {
     FH2?: Fh2Sdk
     WaylineEditor?: WaylineEditorConstructor
+    FlyDataReplay?: FlyDataReplayConstructor
     Cesium?: unknown
     CESIUM_BASE_URL?: string
     URANUS_LANGUAGE?: Record<string, string>
