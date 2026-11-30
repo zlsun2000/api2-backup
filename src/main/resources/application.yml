@@ -9,6 +9,19 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
+# 本机已部署的 FlightHub 底座网关（47.119.187.177:30812）。
+# 可用环境变量覆盖，避免在不同环境改代码。
+flighthub:
+  sdk:
+    enabled: ${FH_SDK_ENABLED:true}
+    address: ${FH_SDK_ADDRESS:http://47.119.187.177}
+    port: "${FH_SDK_PORT:30812}"
+    notification-server-address: ${FH_SDK_NOTIFICATION:ws://47.119.187.177:30812/openapi/v0.9/notification/ws/v1/notifications}
+    auth-header-key: ${FH_SDK_AUTH_HEADER_KEY:user_id}
+    auth-header-value: ${FH_SDK_AUTH_HEADER_VALUE:paas_test}
+    log-level: ${FH_SDK_LOG_LEVEL:info}
+
 logging:
   level:
     root: INFO
+    com.example.drone.dashboard: INFO
