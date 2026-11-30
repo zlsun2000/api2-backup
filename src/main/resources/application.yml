@@ -8,6 +8,9 @@ spring:
     name: cangqiong-starlink-uav-platform
   jackson:
     default-property-inclusion: non_null
+  config:
+    # LLM 凭据放在本机文件（已 gitignore），也可用环境变量覆盖
+    import: optional:file:config/agent_llm.yml
 
 # 本机已部署的 FlightHub 底座网关（47.119.187.177:30812）。
 # 可用环境变量覆盖，避免在不同环境改代码。
@@ -30,3 +33,15 @@ logging:
   level:
     root: INFO
     com.example.drone.dashboard: INFO
+
+# AI Agent：dji-cloud-api MCP（SSE）与本会话 LLM 规划能力
+agent:
+  mcp:
+    # K8s 中 pf-devkit-mcp 的稳定 Service ClusterIP
+    base-url: ${AGENT_MCP_BASE_URL:http://10.43.106.219:8080/pf-devkit/ai-plugin/mcp}
+    token: ${AGENT_MCP_TOKEN:}
+    token-file: ${AGENT_MCP_TOKEN_FILE:config/mcp_sse_token.txt}
+  llm:
+    # api-key / auth-token 由 config/agent_llm.yml 或环境变量（AGENT_LLM_API_KEY 等）提供
+    base-url: ${AGENT_LLM_BASE_URL:https://api.deepseek.com/anthropic}
+    model: ${AGENT_LLM_MODEL:deepseek-flash}

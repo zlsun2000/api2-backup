@@ -7,3 +7,6 @@ dist/
 .env.local
 .env.*.local
 !.env.example
+# 本地密钥：MCP SSE Token 与 LLM 凭据
+config/agent_llm.yml
+config/mcp_sse_token.txt

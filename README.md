@@ -22,25 +22,29 @@
 .
 ├── frontend/                     # Vue 前端
 │   ├── src/
-│   │   ├── api/                  # 后端接口封装（platform / dashboard / devices / waylines）
-│   │   ├── components/           # 顶部导航、AI Copilot、设备地图、拓扑树、页面占位组件
+│   │   ├── api/                  # 后端接口封装（platform / dashboard / devices / waylines / agent / media）
+│   │   ├── components/           # 顶部导航、AI 飞行助手（AiCopilot）、设备地图、拓扑树
 │   │   ├── composables/          # 外部脚本 / 样式 / 全局对象加载工具
 │   │   ├── config/fh2.ts         # FH2 地址、token 与航线 SDK 资源路径
 │   │   ├── config/navigation.ts  # 顶部导航配置
 │   │   ├── router/               # 7 个模块路由
 │   │   ├── styles/main.css       # 全局样式、数据看板 / 设备 / 驾驶舱 / 航线样式
 │   │   ├── types/fh2.d.ts        # FH2、Cockpit、WaylineEditor 全局类型声明
-│   │   └── views/                # 页面，数据看板 / 设备 / 驾驶舱 / 航线已接入 SDK
-│   └── vite.config.ts            # 9090 端口 + /api 代理
+│   │   └── views/                # 页面，媒体库 / AI Agent 已接入真实 SDK 与 MCP
+│   └── vite.config.ts            # 9090 端口 + /api、/ws 代理
 ├── src/main/java/com/example/drone/
 │   ├── Application.java          # Spring Boot 启动类
+│   ├── agent/                    # AI Agent：MCP SSE 客户端、LLM 规划、白名单/Schema 校验、确认执行
 │   ├── config/WebConfig.java     # 接口跨域配置
 │   ├── dashboard/                # FlightHub SDK 初始化、设备统计、定位订阅
 │   ├── devices/                  # 设备拓扑、详情、状态快照、OSD 与变更事件
+│   ├── media/                    # 媒体库：SDK 列表 / 预签名下载 / 批量删除
 │   ├── waylines/                 # 航线库列表与详情查询
 │   ├── platform/                 # 平台信息 / 登录账号 / 探活接口
 │   └── flight/                   # 飞行领域模型占位
 ├── config/settings.yaml          # 机型与飞行参数
+├── config/mcp_sse_token.txt      # 本机 MCP SSE Token（已 gitignore）
+├── config/agent_llm.yml          # 本机 LLM 凭据（已 gitignore）
 ├── libs/m2/                      # 离线 Maven 仓库（DJI SDK）
 └── web/device-list/              # 上一版独立设备列表页面（历史参考）
 ```
@@ -62,6 +66,15 @@ java -jar target/drone-platform.jar
 ```
 
 SDK 的 Linux native 库已打包在 jar 内，启动时由 `JniLibraryLoader` 自动加载，无需额外配置 `java.library.path`。
+
+AI Agent 需要两份本机密钥，均已在 `.gitignore` 中排除：
+
+| 文件 / 环境变量 | 用途 |
+| --- | --- |
+| `config/mcp_sse_token.txt` 或 `AGENT_MCP_TOKEN` | dji-cloud-api MCP SSE 的 Bearer Token |
+| `config/agent_llm.yml` 或 `AGENT_LLM_API_KEY` / `AGENT_LLM_AUTH_TOKEN` | Anthropic 兼容 LLM（默认 `deepseek-flash`）凭据 |
+
+MCP 地址默认是 K8s 稳定 Service `http://10.43.106.219:8080/pf-devkit/ai-plugin/mcp`，可用 `AGENT_MCP_BASE_URL` 覆盖；LLM 地址与模型可用 `AGENT_LLM_BASE_URL` / `AGENT_LLM_MODEL` 覆盖。
 
 ### 2. 启动前端
 
@@ -378,6 +391,81 @@ curl -s http://47.119.187.177:9090/api/sei/status
 # 观察 sei / osd 消息类型、intervalMs 与 poseSource / fovSource
 ```
 
+## AI Agent
+
+页面右下角的「AI Copilot」浮窗即 AI 飞行助手。数据链路：
+
+```text
+自然语言 → LLM（Anthropic 兼容 deepseek-flash）→ 结构化计划
+        → 工具白名单 + 参数 Schema 校验 → 对话框展示计划
+        → 人工确认整份计划 → 按依赖顺序 tools/call
+        → 每步状态经 /ws/agent 实时回传 → 失败即停
+```
+
+### 安全与执行约束
+
+- **规划阶段不调用业务工具**：`POST /api/agent/chat` 只读取 MCP `tools/list`，不会触发任何 `tools/call`；
+- 计划采用 LLM 返回的严格 JSON，后端用 `AgentToolPolicy` 做白名单、action 白名单与 JSON Schema 参数校验，校验失败会重试一次并降级为安全的基础查询计划；
+- 白名单共 30 个 `fh_*` 工具，删除、起飞、返航、急停、指点飞行等标记为 **HIGH** 风险；
+- 计划状态为 `PENDING_CONFIRM` 时前端只展示“确认并执行 / 取消计划”，确认接口才会启动执行线程；
+- 高风险步骤执行前进入 `WAITING_CONFIRM`，必须再调用单步确认接口，15 分钟未确认视为失败；
+- 工具调用按 `dependsOn` 拓扑排序执行，任一步失败即把剩余步骤标记为未执行并停止；
+- 执行结果含 `success=false` 时同样视为失败，避免把 MCP 业务错误当成成功。
+
+### 接口与推送
+
+| 接口 / 地址 | 说明 |
+| --- | --- |
+| `POST /api/agent/chat` | 生成计划，只读 MCP 工具元数据 |
+| `GET /api/agent/plans/{planId}` | 查询计划与全部步骤状态 |
+| `POST /api/agent/plans/{planId}/confirm` | 人工确认整份计划并开始执行 |
+| `POST /api/agent/plans/{planId}/steps/{stepId}/confirm` | 高风险步骤单独确认 |
+| `POST /api/agent/plans/{planId}/cancel` | 取消计划 |
+| `GET /api/agent/tools` | 白名单工具与 Schema 摘要 |
+| `GET /api/agent/health` | MCP 连接状态 |
+| `ws://<host>:9090/ws/agent` | 计划与步骤进度事件（`plan` / `step` / `awaiting_confirm` / `done`） |
+
+### 验收
+
+```bash
+# 1. 生成计划（此步不会调用任何业务工具）
+curl -s -X POST http://47.119.187.177:9090/api/agent/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"先列出当前设备，再查询在线机场的实时状态"}'
+
+# 2. 在页面确认计划，或调用 confirm 接口
+curl -s -X POST http://47.119.187.177:9090/api/agent/plans/<planId>/confirm
+
+# 3. 轮询计划：步骤按依赖顺序从 PENDING → RUNNING → SUCCESS
+curl -s http://47.119.187.177:9090/api/agent/plans/<planId>
+```
+
+页面验收路径：打开右下角 AI Copilot → 输入“列出媒体库中的照片” → 检查计划卡片包含工具名、参数、风险等级和依赖 → 点击“确认并执行” → 观察每步状态与执行结果。高风险计划在 `WAITING_CONFIRM` 时只显示“确认执行此步骤”，不点击则不会调用工具。
+
+## 媒体库
+
+媒体库页面路由 `/media`，后端直接使用 FlightHub SDK 的 `workspace.getMediaServiceModule()`：
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/media?deviceSn=&fileType=all\|photo\|video&startIndex=&pageSize=` | 媒体列表，游标为 `startIndex` / `nextIndex` |
+| `GET /api/media/devices` | 筛选用设备选项（来自 SDK 设备拓扑） |
+| `GET /api/media/{fileId}/download` | SDK 预签名下载地址 |
+| `POST /api/media/delete` | 批量删除，body `{"fileIds":[1,2]}`，单次最多 100 个 |
+
+- 列表先由 SDK 分页拉取再按图片/视频本地过滤，设备筛选下推到 SDK，保证“图片 / 视频”与“设备”筛选叠加仍准确；
+- 预览使用 SDK 返回的预签名 URL，图片与视频均直接播放；
+- 下载通过预签名 URL 打开，文件名由存储侧 `response-content-disposition` 决定；
+- 批量删除调用 SDK `deleteMediaFiles`，删除前前端二次确认，删除后清空 SDK 列表缓存并刷新。
+
+验收步骤：
+
+1. 打开 <http://47.119.187.177:9090/media>，确认列表出现 2 条媒体（1 张图片、1 个视频）；
+2. 切换“图片 / 视频”与设备下拉，列表与总数随之变化；
+3. 点击任一卡片预览图片或视频；
+4. 点击“下载”保存文件；
+5. 勾选 1–2 个文件 → “批量删除” → 确认后列表刷新。删除不可恢复，演示环境请保留示例媒体。
+
 ## 页面模块
 
 | 路由 | 页面 | 状态 |
@@ -388,4 +476,4 @@ curl -s http://47.119.187.177:9090/api/sei/status
 | `/wayline-editor` | 航线管理 | 已接入航线库列表、新建与修改 |
 | `/tasks` | 任务管理 | 已接入任务列表、创建、详情、暂停/恢复与飞行记录回放 |
 | `/sei-osd` | SEI 与 OSD | 已接入直播订阅、WebSocket 推送与 Cesium 视锥可视化 |
-| `/media` | 媒体管理 | 框架占位 |
+| `/media` | 媒体库 | 已接入 SDK 列表筛选、游标翻页、图片/视频预览、下载与批量删除 |
