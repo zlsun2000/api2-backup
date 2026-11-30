@@ -51,6 +51,8 @@ a {
   outline-offset: 2px;
 }
 
+/* 页面入场动画不保留 fill-mode：结束帧的 transform 会成为 fixed 浮层的包含块，
+   使弹窗 / Toast 相对页面而非视口定位，并被 sticky 页头压住。 */
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -88,7 +90,8 @@ a {
   flex: 1;
   width: min(1440px, 100%);
   margin: 0 auto;
-  padding: 32px 24px 56px;
+  /* 底部留白需让开右下角固定的 AI Copilot 悬浮球，避免遮住分页 / 加载更多按钮 */
+  padding: 32px 24px 96px;
 }
 
 /* ---------- 顶部导航 ---------- */
@@ -261,7 +264,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  animation: fade-up 0.35s ease both;
+  animation: fade-up 0.35s ease;
 }
 
 .module-page__eyebrow {
@@ -546,7 +549,7 @@ a {
   }
 
   .app-main {
-    padding: 22px 16px 40px;
+    padding: 22px 16px 92px;
   }
 
   .module-page__canvas {
@@ -584,7 +587,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  animation: fade-up 0.35s ease both;
+  animation: fade-up 0.35s ease;
 }
 
 .dashboard-head {
@@ -1487,7 +1490,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  animation: fade-up 0.35s ease both;
+  animation: fade-up 0.35s ease;
 }
 
 .devices-workspace {
@@ -1500,8 +1503,9 @@ a {
 .panel--topology {
   position: sticky;
   top: 88px;
-  max-height: calc(100vh - 116px);
-  min-height: 480px;
+  /* min-height 不能超过 max-height，否则矮视口下拓扑面板会溢出且无法滚动 */
+  max-height: calc(100dvh - 116px);
+  min-height: min(480px, calc(100dvh - 116px));
   overflow: hidden;
 }
 
@@ -2336,8 +2340,9 @@ a {
    驾驶舱 / 航线管理全屏工作区
    ============================================================ */
 
-/* 沉浸式页面必须先给外壳一个确定高度，否则 app-main 内的百分比高度链会退化为
-   auto，FH2 驾驶舱 / 航线编辑器只能按内容高度渲染，表现为顶部一条、下方大片空白。 */
+/* 沉浸式页面沿用平台浅色画布，工作区本身作为深色卡片嵌入。
+   外壳必须先给出确定高度，否则 app-main 内的百分比高度链会退化为 auto，
+   FH2 驾驶舱 / 航线编辑器只能按内容高度渲染，表现为顶部一条、下方大片空白。 */
 .app-shell--immersive {
   height: 100vh;
   height: 100dvh;
@@ -2345,31 +2350,22 @@ a {
   overflow: hidden;
 }
 
-.app-shell--immersive .app-main--fullbleed {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
 .app-main--fullbleed {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   width: 100%;
   max-width: none;
   min-height: 0;
-  height: calc(100vh - 68px);
-  height: calc(100dvh - 68px);
+  height: auto;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #06101f;
+  background: transparent;
 }
 
-/* 外壳高度已确定后，再用视口高度兜底一次，避免任何一层百分比高度解析失败
-   又把驾驶舱 / 航线编辑器压成内容高度。 */
-.app-shell--immersive .cockpit-page,
-.app-shell--immersive .wayline-page {
-  height: calc(100vh - 68px);
-  height: calc(100dvh - 68px);
+.app-main--fullbleed > * {
+  flex: 1;
   min-height: 0;
 }
 
@@ -2389,23 +2385,148 @@ body.set-change-color {
   --fh2-input-border-color: #29405c;
 }
 
+/* ---------- 沉浸式页面共用外壳 ---------- */
+
+.workspace-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 22px 24px 24px;
+  overflow: hidden;
+  color: var(--text);
+}
+
+.workspace-head {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.workspace-head__main {
+  min-width: 0;
+}
+
+.workspace-head__sub {
+  margin: 8px 0 0;
+  max-width: 820px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.workspace-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.workspace-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, 56vw);
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.workspace-chip strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-chip--muted {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+.workspace-chip--mono {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-button {
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.workspace-button:hover {
+  border-color: rgba(6, 182, 212, 0.5);
+  color: var(--accent-strong);
+}
+
+.workspace-button--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(6, 182, 212, 0.22);
+}
+
+.workspace-button--primary:hover {
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.05);
+}
+
+.workspace-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 20px;
+  background: #06101f;
+  box-shadow: 0 18px 48px rgba(2, 8, 20, 0.16);
+  color: #e2e8f0;
+  /* 把 SDK 内部的高 z-index 控件限制在工作区内，避免盖住平台页头。 */
+  isolation: isolate;
+}
+
+.workspace-stage .fh2-container {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 航线编辑器的“航点”面板、浮动窗口使用 position:fixed。给工作区建立包含块后，
+   这些面板会相对深色工作区定位，不再被平台固定导航遮住或跑到页头之外。 */
+.wayline-stage .fh2-container {
+  transform: translateZ(0);
+}
+
 #__qiankun_microapp_wrapper_for_cockpit_app__,
 #__qiankun_microapp_wrapper_for_cockpit_app__ > div {
   height: 100% !important;
+  min-height: 0 !important;
 }
 
 /* ---------- 驾驶舱 ---------- */
 
 .cockpit-page {
   position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 560px;
-  overflow: hidden;
-  background:
-    radial-gradient(1200px 600px at 50% -160px, rgba(34, 211, 238, 0.12), transparent 68%),
-    #050b16;
-  color: #e2e8f0;
 }
 
 .cockpit-page .cockpit-fh2-container {
@@ -2433,6 +2554,22 @@ body.set-change-color {
   min-height: 0;
   width: 100%;
   overflow: hidden;
+}
+
+/* 驾驶舱微应用自带 min-height 与多层 qiankun 包裹，若不在每一层压平高度，
+   内容会坍塌成顶部一条。这里把整条高度链强制拉满工作区。 */
+.cockpit-page .project-details.router-cockpit {
+  min-height: 0 !important;
+}
+
+.cockpit-page #cockpit-app-container,
+.cockpit-page #cockpit-app-container > div,
+.cockpit-page #cockpit-app,
+.cockpit-page #cockpit-app > div,
+.cockpit-page .cockpit-main-wrapper,
+.cockpit-page .cockpit-container {
+  height: 100% !important;
+  min-height: 0 !important;
 }
 
 .cockpit-page #project-app-container > div,
@@ -2489,7 +2626,7 @@ body.set-change-color {
 .cockpit-loading {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2563,57 +2700,6 @@ body.set-change-color {
   background: rgba(34, 211, 238, 0.22);
 }
 
-.cockpit-live-chip {
-  position: fixed;
-  top: 134px;
-  right: 18px;
-  z-index: 2500;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: min(520px, 80vw);
-  padding: 7px 12px;
-  border: 1px solid rgba(34, 211, 238, 0.26);
-  border-radius: 999px;
-  background: rgba(7, 18, 33, 0.8);
-  box-shadow: 0 12px 30px rgba(2, 8, 20, 0.35);
-  backdrop-filter: blur(12px);
-  color: #d7e5f4;
-  font-size: 11.5px;
-  pointer-events: none;
-}
-
-.cockpit-live-chip strong {
-  color: #a7f3d0;
-  font-size: 11.5px;
-}
-
-.cockpit-live-chip__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
-  animation: cockpit-pulse 2s ease-in-out infinite;
-}
-
-@keyframes cockpit-pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.cockpit-live-chip__sep {
-  width: 1px;
-  height: 12px;
-  background: rgba(148, 163, 184, 0.28);
-}
-
-.cockpit-live-chip__time {
-  color: #64748b;
-  font-variant-numeric: tabular-nums;
-}
-
 .cockpit-custom-overlay {
   position: fixed;
   inset: 0;
@@ -2622,8 +2708,8 @@ body.set-change-color {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(2, 8, 20, 0.66);
-  backdrop-filter: blur(8px);
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(6px);
 }
 
 .cockpit-custom-panel {
@@ -2632,13 +2718,11 @@ body.set-change-color {
   width: min(760px, 94vw);
   max-height: min(820px, calc(100vh - 64px));
   overflow: hidden;
-  border: 1px solid rgba(34, 211, 238, 0.24);
-  border-radius: 22px;
-  background:
-    radial-gradient(700px 300px at 100% 0%, rgba(34, 211, 238, 0.12), transparent 70%),
-    linear-gradient(180deg, #0b1729 0%, #08111f 100%);
-  box-shadow: 0 28px 90px rgba(2, 8, 20, 0.72);
-  color: #dbe7f4;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 28px 90px rgba(2, 8, 20, 0.32);
+  color: var(--text);
 }
 
 .cockpit-custom-panel__head {
@@ -2647,44 +2731,45 @@ body.set-change-color {
   justify-content: space-between;
   gap: 18px;
   padding: 22px 24px 18px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  border-bottom: 1px solid var(--border);
 }
 
 .cockpit-custom-panel__eyebrow {
-  color: #22d3ee;
-  font-size: 10px;
+  color: var(--accent-strong);
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
 }
 
 .cockpit-custom-panel__head h2 {
   margin: 6px 0 4px;
-  color: #f8fafc;
+  color: var(--text);
   font-size: 24px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 .cockpit-custom-panel__head p {
   margin: 0;
-  color: #8ba0b8;
+  color: var(--muted);
   font-size: 12.5px;
 }
 
 .cockpit-custom-panel__close {
   flex: none;
   padding: 8px 15px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.08);
-  color: #cbd5e1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--muted);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
 }
 
 .cockpit-custom-panel__close:hover {
-  border-color: rgba(34, 211, 238, 0.5);
-  color: #e0f2fe;
+  border-color: rgba(6, 182, 212, 0.5);
+  color: var(--accent-strong);
 }
 
 .cockpit-custom-panel__body {
@@ -2707,19 +2792,19 @@ body.set-change-color {
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(15, 31, 51, 0.62);
+  background: var(--surface-soft);
 }
 
 .cockpit-custom-summary span {
-  color: #7f95ad;
+  color: var(--muted);
   font-size: 11px;
 }
 
 .cockpit-custom-summary strong {
   overflow: hidden;
-  color: #f1f5f9;
+  color: var(--text);
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2734,22 +2819,21 @@ body.set-change-color {
 }
 
 .cockpit-custom-summary em.is-online {
-  background: rgba(34, 197, 94, 0.14);
-  color: #86efac;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .cockpit-custom-summary em.is-offline {
-  background: rgba(148, 163, 184, 0.12);
-  color: #94a3b8;
+  background: #e2e8f0;
+  color: #475569;
 }
 
 .cockpit-custom-section h3 {
   margin: 0 0 10px;
-  color: #cbd5e1;
-  font-size: 12px;
+  color: var(--text);
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .cockpit-status-grid {
@@ -2763,19 +2847,19 @@ body.set-change-color {
   flex-direction: column;
   gap: 3px;
   padding: 9px 11px;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: rgba(15, 31, 51, 0.45);
+  background: var(--surface-soft);
 }
 
 .cockpit-status-item span {
-  color: #7f95ad;
+  color: var(--muted);
   font-size: 10.5px;
 }
 
 .cockpit-status-item strong {
   overflow: hidden;
-  color: #e2e8f0;
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -2798,24 +2882,24 @@ body.set-change-color {
   gap: 10px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(15, 31, 51, 0.45);
+  background: var(--surface-soft);
   font-size: 11.5px;
 }
 
 .cockpit-change-list span {
-  color: #7f95ad;
+  color: var(--muted);
 }
 
 .cockpit-change-list em {
   overflow: hidden;
-  color: #bae6fd;
+  color: var(--accent-strong);
   font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cockpit-change-list time {
-  color: #64748b;
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -2823,25 +2907,25 @@ body.set-change-color {
 .cockpit-custom-panel__alert {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid rgba(251, 191, 36, 0.28);
+  border: 1px solid #fde68a;
   border-radius: 10px;
-  background: rgba(251, 191, 36, 0.08);
-  color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
   font-size: 12px;
 }
 
 .cockpit-custom-panel__empty {
   margin: 0;
-  color: #64748b;
+  color: var(--faint);
   font-size: 12px;
 }
 
 .cockpit-custom-note {
   padding: 12px 14px;
-  border: 1px dashed rgba(34, 211, 238, 0.24);
+  border: 1px dashed var(--border);
   border-radius: 12px;
-  background: rgba(34, 211, 238, 0.05);
-  color: #8ba0b8;
+  background: var(--surface-soft);
+  color: var(--muted);
   font-size: 11.5px;
   line-height: 1.7;
 }
@@ -2860,12 +2944,6 @@ body.set-change-color {
 
 .wayline-page {
   position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 600px;
-  overflow: hidden;
-  background: #07111f;
-  color: #e2e8f0;
 }
 
 .wayline-page .wayline-fh2-container {
@@ -2873,7 +2951,8 @@ body.set-change-color {
   flex-direction: column;
   width: 100% !important;
   height: 100% !important;
-  padding-top: 48px !important;
+  min-height: 0;
+  padding-top: 0 !important;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -2882,6 +2961,25 @@ body.set-change-color {
   position: relative;
   z-index: 30;
   flex: none;
+}
+
+/* SDK 的左侧“航点”面板基于 fixed 定位；工作区建立包含块后，把它收进顶栏下方，
+   避免顶部被裁切，也让面板与地图舞台之间留出呼吸空间。 */
+.wayline-page .basic-form-group-overview-items {
+  top: 66px !important;
+  left: 60px !important;
+  max-height: calc(100% - 78px) !important;
+}
+
+/* 右侧动作面板本身是 400px 的深色列，补上左侧分隔线与渐变，
+   让它看起来是编辑器的一部分，而不是地图旁凭空多出的黑块。 */
+.wayline-page .basic-form-group-action {
+  border-left: 1px solid rgba(34, 211, 238, 0.16) !important;
+  background: linear-gradient(180deg, #0b1628 0%, #08111f 100%) !important;
+}
+
+.wayline-page .basic-form-group-action-hide {
+  border-left: 0 !important;
 }
 
 .wayline-page .project-details {
@@ -2941,54 +3039,6 @@ body.set-change-color {
 .wayline-page #uranus-wayline-app {
   width: 100%;
   height: 100%;
-}
-
-.wayline-library-toggle {
-  position: absolute;
-  top: 62px;
-  right: 18px;
-  z-index: 1800;
-  padding: 9px 18px;
-  border: 1px solid rgba(34, 211, 238, 0.38);
-  border-radius: 999px;
-  background: rgba(7, 20, 35, 0.88);
-  box-shadow: 0 10px 28px rgba(2, 8, 20, 0.45);
-  color: #cffafe;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-}
-
-.wayline-library-toggle:hover {
-  background: rgba(34, 211, 238, 0.18);
-}
-
-.wayline-editing-chip {
-  position: absolute;
-  top: 64px;
-  left: 18px;
-  z-index: 1700;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: min(440px, 56vw);
-  padding: 7px 12px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 999px;
-  background: rgba(7, 20, 35, 0.82);
-  color: #8ba0b8;
-  font-size: 11.5px;
-  backdrop-filter: blur(10px);
-}
-
-.wayline-editing-chip strong {
-  overflow: hidden;
-  color: #e2e8f0;
-  font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .wayline-cover {
@@ -3057,23 +3107,21 @@ body.set-change-color {
   z-index: 5000;
   display: flex;
   padding-top: 68px;
-  background: rgba(2, 8, 20, 0.52);
-  backdrop-filter: blur(5px);
+  background: rgba(15, 23, 42, 0.34);
+  backdrop-filter: blur(6px);
 }
 
 .wayline-library {
   display: flex;
   flex-direction: column;
-  width: min(460px, 100vw);
+  width: min(440px, 100vw);
   height: 100%;
   padding: 24px 22px 18px;
   overflow: hidden;
-  border-right: 1px solid rgba(34, 211, 238, 0.18);
-  background:
-    radial-gradient(600px 320px at 0% 0%, rgba(34, 211, 238, 0.12), transparent 70%),
-    linear-gradient(180deg, #0b1729 0%, #08111f 100%);
-  box-shadow: 26px 0 80px rgba(2, 8, 20, 0.6);
-  color: #dbe7f4;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 26px 0 80px rgba(2, 8, 20, 0.28);
+  color: var(--text);
 }
 
 .wayline-library__head {
@@ -3084,22 +3132,22 @@ body.set-change-color {
 }
 
 .wayline-library__eyebrow {
-  color: #22d3ee;
-  font-size: 10px;
+  color: var(--accent-strong);
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
 }
 
 .wayline-library__head h1 {
   margin: 6px 0 4px;
-  color: #f8fafc;
+  color: var(--text);
   font-size: 26px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 .wayline-library__head p {
   margin: 0;
-  color: #8ba0b8;
+  color: var(--muted);
   font-size: 12.5px;
 }
 
@@ -3112,7 +3160,7 @@ body.set-change-color {
 .wayline-primary,
 .wayline-ghost {
   padding: 10px 16px;
-  border-radius: 11px;
+  border-radius: 10px;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -3121,14 +3169,14 @@ body.set-change-color {
 
 .wayline-primary {
   flex: 1;
-  border: 1px solid rgba(34, 211, 238, 0.55);
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.9), rgba(14, 165, 233, 0.9));
-  color: #03111f;
-  box-shadow: 0 10px 24px rgba(34, 211, 238, 0.16);
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(6, 182, 212, 0.2);
 }
 
 .wayline-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.05);
 }
 
 .wayline-primary:disabled,
@@ -3138,35 +3186,35 @@ body.set-change-color {
 }
 
 .wayline-ghost {
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(148, 163, 184, 0.07);
-  color: #cbd5e1;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
 }
 
 .wayline-ghost:hover:not(:disabled) {
-  border-color: rgba(34, 211, 238, 0.42);
-  color: #e0f2fe;
+  border-color: rgba(6, 182, 212, 0.5);
+  color: var(--accent-strong);
 }
 
 .wayline-search {
   width: 100%;
   padding: 10px 13px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   outline: none;
-  background: rgba(6, 16, 30, 0.75);
-  color: #e2e8f0;
+  background: var(--surface-soft);
+  color: var(--text);
   font: inherit;
   font-size: 12.5px;
 }
 
 .wayline-search:focus {
-  border-color: rgba(34, 211, 238, 0.55);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
+  border-color: rgba(6, 182, 212, 0.55);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.12);
 }
 
 .wayline-search::placeholder {
-  color: #5f748c;
+  color: var(--faint);
 }
 
 .wayline-library__meta {
@@ -3174,21 +3222,21 @@ body.set-change-color {
   align-items: center;
   gap: 12px;
   margin: 12px 2px 10px;
-  color: #7f95ad;
+  color: var(--muted);
   font-size: 11px;
 }
 
 .wayline-library__loading {
-  color: #22d3ee;
+  color: var(--accent-strong);
 }
 
 .wayline-library__error {
   margin: 0 0 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(248, 113, 113, 0.3);
+  border: 1px solid #fecaca;
   border-radius: 10px;
-  background: rgba(248, 113, 113, 0.08);
-  color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
   font-size: 12px;
 }
 
@@ -3208,10 +3256,10 @@ body.set-change-color {
   gap: 5px;
   width: 100%;
   padding: 13px 14px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--border);
   border-radius: 13px;
-  background: rgba(15, 31, 51, 0.55);
-  color: #cbd5e1;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -3219,8 +3267,8 @@ body.set-change-color {
 }
 
 .wayline-card:hover {
-  border-color: rgba(34, 211, 238, 0.42);
-  background: rgba(20, 43, 68, 0.8);
+  border-color: rgba(6, 182, 212, 0.42);
+  background: var(--surface-soft);
   transform: translateY(-1px);
 }
 
@@ -3232,7 +3280,7 @@ body.set-change-color {
 
 .wayline-card__top strong {
   overflow: hidden;
-  color: #f1f5f9;
+  color: var(--text);
   font-size: 13.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3242,15 +3290,15 @@ body.set-change-color {
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.2);
-  color: #c7d2fe;
+  background: #eef2ff;
+  color: #4338ca;
   font-size: 9.5px;
   font-style: normal;
   font-weight: 700;
 }
 
 .wayline-card__type {
-  color: #67e8f9;
+  color: var(--accent-strong);
   font-size: 11.5px;
 }
 
@@ -3259,12 +3307,12 @@ body.set-change-color {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: #7f95ad;
+  color: var(--muted);
   font-size: 10.5px;
 }
 
 .wayline-card__edit {
-  color: #22d3ee;
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -3274,19 +3322,19 @@ body.set-change-color {
   gap: 6px;
   margin: 14px 2px;
   padding: 26px 18px;
-  border: 1px dashed rgba(148, 163, 184, 0.24);
+  border: 1px dashed var(--border);
   border-radius: 14px;
   text-align: center;
 }
 
 .wayline-library__empty strong {
-  color: #cbd5e1;
+  color: var(--text);
   font-size: 13px;
 }
 
 .wayline-library__empty p {
   margin: 0;
-  color: #64748b;
+  color: var(--faint);
   font-size: 11.5px;
 }
 
@@ -3296,19 +3344,24 @@ body.set-change-color {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 0 4px;
-  color: #8ba0b8;
+  color: var(--muted);
   font-size: 11.5px;
 }
 
 .wayline-pagination button {
   padding: 6px 12px;
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: rgba(148, 163, 184, 0.07);
-  color: #cbd5e1;
+  background: var(--surface);
+  color: var(--muted);
   font: inherit;
   font-size: 11.5px;
   cursor: pointer;
+}
+
+.wayline-pagination button:hover:not(:disabled) {
+  border-color: rgba(6, 182, 212, 0.5);
+  color: var(--accent-strong);
 }
 
 .wayline-pagination button:disabled {
@@ -3319,41 +3372,38 @@ body.set-change-color {
 .wayline-library__note {
   margin: 10px 0 0;
   padding-top: 12px;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
-  color: #64748b;
+  border-top: 1px solid var(--border);
+  color: var(--faint);
   font-size: 10.5px;
   line-height: 1.6;
 }
 
 .wayline-toast {
   position: fixed;
-  top: 84px;
+  top: 80px;
   left: 50%;
   z-index: 7000;
   max-width: min(640px, 90vw);
   padding: 10px 18px;
-  border-radius: 999px;
-  background: rgba(7, 20, 35, 0.94);
-  box-shadow: 0 16px 40px rgba(2, 8, 20, 0.46);
-  color: #e2e8f0;
+  border-radius: 10px;
+  background: #0f172a;
+  box-shadow: 0 12px 30px rgba(2, 8, 20, 0.3);
+  color: #f8fafc;
   font-size: 12.5px;
+  font-weight: 600;
   transform: translateX(-50%);
-  backdrop-filter: blur(12px);
 }
 
 .wayline-toast--success {
-  border: 1px solid rgba(34, 197, 94, 0.4);
-  color: #bbf7d0;
+  background: #065f46;
 }
 
 .wayline-toast--error {
-  border: 1px solid rgba(248, 113, 113, 0.42);
-  color: #fecaca;
+  background: #991b1b;
 }
 
 .wayline-toast--info {
-  border: 1px solid rgba(34, 211, 238, 0.4);
-  color: #cffafe;
+  background: #1e3a8a;
 }
 
 .wayline-drawer-enter-active,
@@ -3388,25 +3438,22 @@ body.set-change-color {
 }
 
 @media (max-width: 860px) {
-  .app-main--fullbleed {
-    height: calc(100dvh - 132px);
+  .workspace-page {
+    gap: 12px;
+    padding: 16px 12px 12px;
   }
 
-  .cockpit-page,
-  .wayline-page {
-    min-height: 0;
+  .workspace-head {
+    align-items: flex-start;
+    gap: 12px;
   }
 
-  .app-shell--immersive .cockpit-page,
-  .app-shell--immersive .wayline-page {
-    height: calc(100vh - 132px);
-    height: calc(100dvh - 132px);
+  .workspace-head__actions {
+    width: 100%;
   }
 
-  .cockpit-live-chip {
-    top: 122px;
-    right: 10px;
-    max-width: calc(100vw - 20px);
+  .workspace-chip {
+    max-width: 100%;
   }
 
   .cockpit-custom-overlay {
@@ -3445,15 +3492,10 @@ body.set-change-color {
     border-right: 0;
   }
 
-  .wayline-library-toggle {
-    top: 58px;
-    right: 10px;
-  }
-
-  .wayline-editing-chip {
-    top: 58px;
-    left: 10px;
-    max-width: calc(100vw - 130px);
+  /* 移动端页头为多行，Toast 改为贴底展示，避开页头与右下 AI 悬浮球 */
+  .wayline-toast {
+    top: auto;
+    bottom: 84px;
   }
 }
 
@@ -3463,7 +3505,7 @@ body.set-change-color {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  animation: fade-up 0.35s ease both;
+  animation: fade-up 0.35s ease;
 }
 
 .tasks-head {
@@ -3604,12 +3646,21 @@ body.set-change-color {
 .tasks-tabs {
   display: flex;
   gap: 3px;
+  max-width: 100%;
+  min-width: 0;
   padding: 4px;
   border-radius: 999px;
   background: #f1f5f9;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tasks-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tasks-tab {
+  flex: none;
   padding: 7px 13px;
   border: 0;
   border-radius: 999px;
@@ -4458,7 +4509,7 @@ body.set-change-color {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  animation: fade-up 0.35s ease both;
+  animation: fade-up 0.35s ease;
 }
 
 .sei-head {
@@ -5023,6 +5074,12 @@ body.set-change-color {
 @media (max-width: 720px) {
   .tasks-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 窄屏页头较高，Toast 贴底展示并让开 AI 悬浮球 */
+  .tasks-toast {
+    top: auto;
+    bottom: 92px;
   }
 
   .tasks-field-row,

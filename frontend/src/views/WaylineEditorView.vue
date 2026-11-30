@@ -396,51 +396,65 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="wayline-page">
-    <div class="fh2-container wayline-fh2-container">
-      <div id="wayline-header"></div>
-      <div class="project-details">
-        <div id="project-middle-container"></div>
-        <div id="project-right-micro-app" class="right-micro-app">
-          <div class="maps-micro-app">
-            <div id="project-map-app-placeholder" class="map-app-placeholder">
-              <div id="map-app-global" class="map-app-container"></div>
+  <div class="wayline-page workspace-page">
+    <header class="workspace-head">
+      <div class="workspace-head__main">
+        <p class="module-page__eyebrow">WAYLINE / MISSION PLANNING</p>
+        <h1 class="module-page__title">航线管理</h1>
+        <p class="workspace-head__sub">
+          使用 FlightHub 航线编辑器规划航点、设置飞行参数，并保存到航线库。
+        </p>
+      </div>
+      <div class="workspace-head__actions">
+        <span v-if="editorReady && currentWaylineId" class="workspace-chip">
+          <span>正在编辑</span>
+          <strong>{{ currentWaylineName || currentWaylineId }}</strong>
+        </span>
+        <span v-else class="workspace-chip workspace-chip--muted">
+          <span>{{ status === 'ready' ? '编辑器就绪' : status === 'loading' ? '编辑器加载中' : '编辑器未就绪' }}</span>
+        </span>
+        <button
+          type="button"
+          class="workspace-button workspace-button--primary"
+          @click="libraryOpen = true"
+        >
+          航线库
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-stage wayline-stage">
+      <div class="fh2-container wayline-fh2-container">
+        <div id="wayline-header"></div>
+        <div class="project-details">
+          <div id="project-middle-container"></div>
+          <div id="project-right-micro-app" class="right-micro-app">
+            <div class="maps-micro-app">
+              <div id="project-map-app-placeholder" class="map-app-placeholder">
+                <div id="map-app-global" class="map-app-container"></div>
+              </div>
             </div>
-          </div>
-          <div id="wayline-app-container">
-            <div id="uranus-wayline-app"></div>
+            <div id="wayline-app-container">
+              <div id="uranus-wayline-app"></div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div v-if="!libraryOpen && status !== 'ready'" class="wayline-cover">
-      <div v-if="status === 'loading'" class="wayline-cover__inner">
-        <div class="wayline-cover__spinner" aria-hidden="true"></div>
-        <strong>正在加载航线编辑器</strong>
-        <p>依次加载 Cesium、WaylineEditor SDK 与地图容器…</p>
-        <p class="wayline-cover__hint">首次加载资源约 20MB，请稍候</p>
+      <div v-if="!libraryOpen && status !== 'ready'" class="wayline-cover">
+        <div v-if="status === 'loading'" class="wayline-cover__inner">
+          <div class="wayline-cover__spinner" aria-hidden="true"></div>
+          <strong>正在加载航线编辑器</strong>
+          <p>依次加载 Cesium、WaylineEditor SDK 与地图容器…</p>
+          <p class="wayline-cover__hint">首次加载资源约 20MB，请稍候</p>
+        </div>
+        <div v-else class="wayline-cover__inner">
+          <div class="wayline-cover__icon">!</div>
+          <strong>航线编辑器加载失败</strong>
+          <p>{{ errorMessage }}</p>
+          <button type="button" class="wayline-primary" @click="retryEditor">重新加载</button>
+        </div>
       </div>
-      <div v-else class="wayline-cover__inner">
-        <div class="wayline-cover__icon">!</div>
-        <strong>航线编辑器加载失败</strong>
-        <p>{{ errorMessage }}</p>
-        <button type="button" class="wayline-primary" @click="retryEditor">重新加载</button>
-      </div>
-    </div>
-
-    <button
-      v-if="!libraryOpen"
-      type="button"
-      class="wayline-library-toggle"
-      @click="libraryOpen = true"
-    >
-      航线库
-    </button>
-
-    <div v-if="editorReady && currentWaylineId" class="wayline-editing-chip">
-      <span>正在编辑</span>
-      <strong>{{ currentWaylineName || currentWaylineId }}</strong>
     </div>
 
     <Teleport to="body">

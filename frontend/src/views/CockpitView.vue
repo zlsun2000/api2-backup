@@ -293,66 +293,80 @@ onUnmounted(disposeCockpit)
 </script>
 
 <template>
-  <div class="cockpit-page">
-    <div
-      v-if="status !== 'ready'"
-      class="cockpit-loading"
-      :class="{ 'cockpit-loading--error': status === 'error' }"
-    >
-      <template v-if="status === 'loading'">
-        <div class="cockpit-loading__spinner" aria-hidden="true"></div>
-        <div>
-          <strong>正在加载驾驶舱</strong>
-          <p>机场 {{ gatewaySn }} · 飞机 {{ droneSn }}</p>
-          <p class="cockpit-loading__hint">实时视频、飞行状态与地图由 FlightHub 驾驶舱组件提供</p>
-        </div>
-      </template>
-      <template v-else-if="status === 'error'">
-        <div class="cockpit-loading__icon">!</div>
-        <div>
-          <strong>驾驶舱加载失败</strong>
-          <p>{{ errorMessage }}</p>
-          <button type="button" class="cockpit-loading__retry" @click="launchCockpit">
-            重新加载
-          </button>
-        </div>
-      </template>
-    </div>
+  <div class="cockpit-page workspace-page">
+    <header class="workspace-head">
+      <div class="workspace-head__main">
+        <p class="module-page__eyebrow">COCKPIT / LIVE OPERATION</p>
+        <h1 class="module-page__title">驾驶舱</h1>
+        <p class="workspace-head__sub">
+          机场 {{ gatewaySn }} · 飞机 {{ droneSn }} · 实时视频、飞行状态与地图控制。
+        </p>
+      </div>
+      <div class="workspace-head__actions">
+        <span v-if="status === 'ready'" class="live-badge" :class="`live-badge--${droneOnline ? 'live' : 'off'}`">
+          <i></i>{{ droneOnline ? '实时遥测 · 飞机在线' : '实时遥测 · 飞机离线' }}
+        </span>
+        <span v-else class="live-badge live-badge--warn">
+          <i></i>{{ status === 'loading' ? '驾驶舱加载中' : '驾驶舱未就绪' }}
+        </span>
+        <span class="workspace-chip workspace-chip--mono">
+          {{ formatTime(telemetryUpdatedAt) }}
+        </span>
+      </div>
+    </header>
 
-    <div
-      class="fh2-container cockpit-fh2-container"
-      :class="{ 'cockpit-fh2-container--hidden': status === 'error' }"
-    >
-      <div id="cockpit-header-container"></div>
-      <div class="project-details router-cockpit">
-        <div id="project-app-container"></div>
-        <div id="project-middle-container"></div>
-        <div id="project-right-micro-app" class="right-micro-app">
-          <div class="maps-micro-app">
-            <div class="cockpit-left-border-container"></div>
-            <div id="project-map-app-placeholder" class="map-app-placeholder">
-              <div class="cockpit-dock-live-container"></div>
-              <div id="map-app-global" class="map-app-container"></div>
-              <div class="cockpit-bottom-border-container"></div>
-            </div>
+    <div class="workspace-stage cockpit-stage">
+      <div
+        v-if="status !== 'ready'"
+        class="cockpit-loading"
+        :class="{ 'cockpit-loading--error': status === 'error' }"
+      >
+        <template v-if="status === 'loading'">
+          <div class="cockpit-loading__spinner" aria-hidden="true"></div>
+          <div>
+            <strong>正在加载驾驶舱</strong>
+            <p>机场 {{ gatewaySn }} · 飞机 {{ droneSn }}</p>
+            <p class="cockpit-loading__hint">实时视频、飞行状态与地图由 FlightHub 驾驶舱组件提供</p>
           </div>
-          <div class="project-right">
-            <div id="cockpit-app-container"></div>
+        </template>
+        <template v-else-if="status === 'error'">
+          <div class="cockpit-loading__icon">!</div>
+          <div>
+            <strong>驾驶舱加载失败</strong>
+            <p>{{ errorMessage }}</p>
+            <button type="button" class="cockpit-loading__retry" @click="launchCockpit">
+              重新加载
+            </button>
+          </div>
+        </template>
+      </div>
+
+      <div
+        class="fh2-container cockpit-fh2-container"
+        :class="{ 'cockpit-fh2-container--hidden': status === 'error' }"
+      >
+        <div id="cockpit-header-container"></div>
+        <div class="project-details router-cockpit">
+          <div id="project-app-container"></div>
+          <div id="project-middle-container"></div>
+          <div id="project-right-micro-app" class="right-micro-app">
+            <div class="maps-micro-app">
+              <div class="cockpit-left-border-container"></div>
+              <div id="project-map-app-placeholder" class="map-app-placeholder">
+                <div class="cockpit-dock-live-container"></div>
+                <div id="map-app-global" class="map-app-container"></div>
+                <div class="cockpit-bottom-border-container"></div>
+              </div>
+            </div>
+            <div class="project-right">
+              <div id="cockpit-app-container"></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <Teleport to="body">
-      <div v-if="status === 'ready'" class="cockpit-live-chip">
-        <span class="cockpit-live-chip__dot"></span>
-        <span>实时遥测</span>
-        <strong>{{ droneOnline ? '飞机在线' : '飞机离线' }}</strong>
-        <span class="cockpit-live-chip__sep"></span>
-        <span>{{ droneSnapshot?.name || droneSn }}</span>
-        <span class="cockpit-live-chip__time">{{ formatTime(telemetryUpdatedAt) }}</span>
-      </div>
-
       <Transition name="cockpit-overlay">
         <div v-if="showCustom" class="cockpit-custom-overlay" @click.self="closeCustom">
           <section class="cockpit-custom-panel" role="dialog" aria-modal="true">

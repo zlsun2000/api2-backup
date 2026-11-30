@@ -478,7 +478,9 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   width: min(480px, calc(100vw - 32px));
-  height: min(720px, calc(100vh - 118px));
+  /* 面板底部离视口约 85px（悬浮球 + 底部间距），高度上限需再让开 68px 页头及间隙，
+     否则矮视口下会顶到 sticky 页头。 */
+  height: min(720px, calc(100dvh - 170px));
   border: 1px solid rgba(56, 189, 248, 0.28);
   border-radius: 18px;
   background: rgba(8, 15, 30, 0.98);
@@ -1014,7 +1016,8 @@ onUnmounted(() => {
 @media (max-width: 640px) {
   .agent-panel {
     width: calc(100vw - 24px);
-    height: calc(100vh - 104px);
+    /* 移动端页头换行更高、悬浮球为圆形，需为上方的页头留出更多空间 */
+    height: calc(100dvh - 200px);
   }
 
   .agent-plan {
