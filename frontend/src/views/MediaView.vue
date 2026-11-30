@@ -17,7 +17,7 @@ const TYPE_TABS: Array<{ key: TypeFilter; label: string }> = [
   { key: 'video', label: '视频' },
 ]
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 4
 
 const devices = ref<MediaDeviceOption[]>([])
 const deviceSn = ref('')
