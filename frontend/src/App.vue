@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
 import AiCopilot from './components/AiCopilot.vue'
@@ -27,6 +27,7 @@ const fallbackUser: CurrentUser = {
 const platform = ref<PlatformInfo>(fallbackPlatform)
 const user = ref<CurrentUser>(fallbackUser)
 const route = useRoute()
+const immersive = computed(() => route.meta.immersive === true)
 
 function syncDocumentTitle() {
   const pageTitle = route.meta.title as string | undefined
@@ -57,9 +58,9 @@ watch(() => route.fullPath, syncDocumentTitle)
 <template>
   <div class="app-shell">
     <AppHeader :platform="platform" :user="user" />
-    <main class="app-main">
+    <main class="app-main" :class="{ 'app-main--fullbleed': immersive }">
       <RouterView />
     </main>
-    <AiCopilot />
+    <AiCopilot v-if="!immersive" />
   </div>
 </template>

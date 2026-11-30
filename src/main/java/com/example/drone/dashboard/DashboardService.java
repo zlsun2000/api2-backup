@@ -108,6 +108,13 @@ public class DashboardService {
         return sdkMessage;
     }
 
+    /**
+     * 已初始化的 Workspace；未就绪时返回 null，调用方必须自行判空。
+     */
+    public Workspace workspace() {
+        return initialized ? workspace : null;
+    }
+
     public DashboardOverview overview() {
         boolean refreshed = refreshNow();
         List<DeviceInfo> cachedDevices;

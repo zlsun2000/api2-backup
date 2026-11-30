@@ -2331,3 +2331,1094 @@ a {
     font-size: 10.5px;
   }
 }
+
+/* ============================================================
+   驾驶舱 / 航线管理全屏工作区
+   ============================================================ */
+
+.app-main--fullbleed {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  height: calc(100vh - 68px);
+  height: calc(100dvh - 68px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #06101f;
+}
+
+body.set-change-color {
+  --fh2-basic-bg-color: #0b1628;
+  --fh2-sub-bg-color: #111d33;
+  --fh2-primary-color: #22d3ee;
+  --fh2-primary-hover-color: #67e8f9;
+  --fh2-primary-focus-color: #22d3ee;
+  --fh2-primary-disabled-color: #1e3a5f;
+  --fh2-list-primary-active-color: rgba(34, 211, 238, 0.28);
+  --fh2-list-primary-hover-color: rgba(34, 211, 238, 0.18);
+  --fh2-sub-primary-color: #111d33;
+  --fh2-sub-primary-hover-color: #1a2d4a;
+  --fh2-model-content-bg-color: #081523;
+  --fh2-input-highlight-color: #070f1e;
+  --fh2-input-border-color: #29405c;
+}
+
+#__qiankun_microapp_wrapper_for_cockpit_app__,
+#__qiankun_microapp_wrapper_for_cockpit_app__ > div {
+  height: 100% !important;
+}
+
+/* ---------- 驾驶舱 ---------- */
+
+.cockpit-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 560px;
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 600px at 50% -160px, rgba(34, 211, 238, 0.12), transparent 68%),
+    #050b16;
+  color: #e2e8f0;
+}
+
+.cockpit-page .cockpit-fh2-container {
+  display: flex !important;
+  flex-direction: column;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0;
+}
+
+.cockpit-fh2-container--hidden {
+  visibility: hidden;
+}
+
+.cockpit-page #cockpit-header-container {
+  position: relative;
+  z-index: 20;
+  flex: none;
+}
+
+.cockpit-page .project-details {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.cockpit-page #project-app-container > div,
+.cockpit-page .map-app-container > div {
+  width: 100%;
+  height: 100%;
+}
+
+.cockpit-page .right-micro-app {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cockpit-page .maps-micro-app {
+  display: flex;
+  flex: 0 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.cockpit-page .map-app-placeholder {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.cockpit-page .map-app-container {
+  height: 100%;
+  min-height: 0;
+}
+
+.cockpit-page .project-right {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+
+.cockpit-page #cockpit-app-container {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.cockpit-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px;
+  background:
+    radial-gradient(900px 460px at 50% 20%, rgba(34, 211, 238, 0.12), transparent 70%),
+    #050b16;
+  color: #e2e8f0;
+}
+
+.cockpit-loading strong {
+  display: block;
+  font-size: 20px;
+  letter-spacing: 0.4px;
+}
+
+.cockpit-loading p {
+  margin: 8px 0 0;
+  color: #93a9c3;
+  font-size: 13px;
+}
+
+.cockpit-loading__hint {
+  color: #64748b !important;
+  font-size: 12px !important;
+}
+
+.cockpit-loading__spinner {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border: 3px solid rgba(148, 163, 184, 0.22);
+  border-top-color: #22d3ee;
+  border-radius: 50%;
+  animation: cockpit-spin 0.9s linear infinite;
+}
+
+@keyframes cockpit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cockpit-loading__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.cockpit-loading__retry {
+  margin-top: 14px;
+  padding: 8px 18px;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.12);
+  color: #cffafe;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cockpit-loading__retry:hover {
+  background: rgba(34, 211, 238, 0.22);
+}
+
+.cockpit-live-chip {
+  position: fixed;
+  top: 134px;
+  right: 18px;
+  z-index: 2500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, 80vw);
+  padding: 7px 12px;
+  border: 1px solid rgba(34, 211, 238, 0.26);
+  border-radius: 999px;
+  background: rgba(7, 18, 33, 0.8);
+  box-shadow: 0 12px 30px rgba(2, 8, 20, 0.35);
+  backdrop-filter: blur(12px);
+  color: #d7e5f4;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
+.cockpit-live-chip strong {
+  color: #a7f3d0;
+  font-size: 11.5px;
+}
+
+.cockpit-live-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
+  animation: cockpit-pulse 2s ease-in-out infinite;
+}
+
+@keyframes cockpit-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.cockpit-live-chip__sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(148, 163, 184, 0.28);
+}
+
+.cockpit-live-chip__time {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.cockpit-custom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 8, 20, 0.66);
+  backdrop-filter: blur(8px);
+}
+
+.cockpit-custom-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 94vw);
+  max-height: min(820px, calc(100vh - 64px));
+  overflow: hidden;
+  border: 1px solid rgba(34, 211, 238, 0.24);
+  border-radius: 22px;
+  background:
+    radial-gradient(700px 300px at 100% 0%, rgba(34, 211, 238, 0.12), transparent 70%),
+    linear-gradient(180deg, #0b1729 0%, #08111f 100%);
+  box-shadow: 0 28px 90px rgba(2, 8, 20, 0.72);
+  color: #dbe7f4;
+}
+
+.cockpit-custom-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.cockpit-custom-panel__eyebrow {
+  color: #22d3ee;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.cockpit-custom-panel__head h2 {
+  margin: 6px 0 4px;
+  color: #f8fafc;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+
+.cockpit-custom-panel__head p {
+  margin: 0;
+  color: #8ba0b8;
+  font-size: 12.5px;
+}
+
+.cockpit-custom-panel__close {
+  flex: none;
+  padding: 8px 15px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.08);
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cockpit-custom-panel__close:hover {
+  border-color: rgba(34, 211, 238, 0.5);
+  color: #e0f2fe;
+}
+
+.cockpit-custom-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+}
+
+.cockpit-custom-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cockpit-custom-summary article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 14px;
+  background: rgba(15, 31, 51, 0.62);
+}
+
+.cockpit-custom-summary span {
+  color: #7f95ad;
+  font-size: 11px;
+}
+
+.cockpit-custom-summary strong {
+  overflow: hidden;
+  color: #f1f5f9;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cockpit-custom-summary em {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+.cockpit-custom-summary em.is-online {
+  background: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+.cockpit-custom-summary em.is-offline {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+}
+
+.cockpit-custom-section h3 {
+  margin: 0 0 10px;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cockpit-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.cockpit-status-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 10px;
+  background: rgba(15, 31, 51, 0.45);
+}
+
+.cockpit-status-item span {
+  color: #7f95ad;
+  font-size: 10.5px;
+}
+
+.cockpit-status-item strong {
+  overflow: hidden;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cockpit-change-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cockpit-change-list li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(15, 31, 51, 0.45);
+  font-size: 11.5px;
+}
+
+.cockpit-change-list span {
+  color: #7f95ad;
+}
+
+.cockpit-change-list em {
+  overflow: hidden;
+  color: #bae6fd;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cockpit-change-list time {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cockpit-custom-panel__alert {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.08);
+  color: #fde68a;
+  font-size: 12px;
+}
+
+.cockpit-custom-panel__empty {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.cockpit-custom-note {
+  padding: 12px 14px;
+  border: 1px dashed rgba(34, 211, 238, 0.24);
+  border-radius: 12px;
+  background: rgba(34, 211, 238, 0.05);
+  color: #8ba0b8;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.cockpit-overlay-enter-active,
+.cockpit-overlay-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.cockpit-overlay-enter-from,
+.cockpit-overlay-leave-to {
+  opacity: 0;
+}
+
+/* ---------- 航线管理 ---------- */
+
+.wayline-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 600px;
+  overflow: hidden;
+  background: #07111f;
+  color: #e2e8f0;
+}
+
+.wayline-page .wayline-fh2-container {
+  display: flex !important;
+  flex-direction: column;
+  width: 100% !important;
+  height: 100% !important;
+  padding-top: 48px !important;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.wayline-page #wayline-header {
+  position: relative;
+  z-index: 30;
+  flex: none;
+}
+
+.wayline-page .project-details {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.wayline-page .right-micro-app {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wayline-page .maps-micro-app {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+.wayline-page .map-app-placeholder {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.wayline-page .map-app-container {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.wayline-page .map-app-container > div {
+  width: 100%;
+  height: 100%;
+}
+
+.wayline-page #wayline-app-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wayline-page #uranus-wayline-app {
+  width: 100%;
+  height: 100%;
+}
+
+.wayline-library-toggle {
+  position: absolute;
+  top: 62px;
+  right: 18px;
+  z-index: 1800;
+  padding: 9px 18px;
+  border: 1px solid rgba(34, 211, 238, 0.38);
+  border-radius: 999px;
+  background: rgba(7, 20, 35, 0.88);
+  box-shadow: 0 10px 28px rgba(2, 8, 20, 0.45);
+  color: #cffafe;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+
+.wayline-library-toggle:hover {
+  background: rgba(34, 211, 238, 0.18);
+}
+
+.wayline-editing-chip {
+  position: absolute;
+  top: 64px;
+  left: 18px;
+  z-index: 1700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(440px, 56vw);
+  padding: 7px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+  background: rgba(7, 20, 35, 0.82);
+  color: #8ba0b8;
+  font-size: 11.5px;
+  backdrop-filter: blur(10px);
+}
+
+.wayline-editing-chip strong {
+  overflow: hidden;
+  color: #e2e8f0;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wayline-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(900px 500px at 50% 15%, rgba(34, 211, 238, 0.12), transparent 70%),
+    #07111f;
+}
+
+.wayline-cover__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 520px;
+  text-align: center;
+}
+
+.wayline-cover__inner strong {
+  font-size: 20px;
+  color: #f8fafc;
+}
+
+.wayline-cover__inner p {
+  margin: 0;
+  color: #8ba0b8;
+  font-size: 13px;
+}
+
+.wayline-cover__hint {
+  color: #64748b !important;
+  font-size: 11.5px !important;
+}
+
+.wayline-cover__spinner {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border: 3px solid rgba(148, 163, 184, 0.2);
+  border-top-color: #22d3ee;
+  border-radius: 50%;
+  animation: cockpit-spin 0.9s linear infinite;
+}
+
+.wayline-cover__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.wayline-library-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  padding-top: 68px;
+  background: rgba(2, 8, 20, 0.52);
+  backdrop-filter: blur(5px);
+}
+
+.wayline-library {
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100vw);
+  height: 100%;
+  padding: 24px 22px 18px;
+  overflow: hidden;
+  border-right: 1px solid rgba(34, 211, 238, 0.18);
+  background:
+    radial-gradient(600px 320px at 0% 0%, rgba(34, 211, 238, 0.12), transparent 70%),
+    linear-gradient(180deg, #0b1729 0%, #08111f 100%);
+  box-shadow: 26px 0 80px rgba(2, 8, 20, 0.6);
+  color: #dbe7f4;
+}
+
+.wayline-library__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wayline-library__eyebrow {
+  color: #22d3ee;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.wayline-library__head h1 {
+  margin: 6px 0 4px;
+  color: #f8fafc;
+  font-size: 26px;
+  letter-spacing: 0.02em;
+}
+
+.wayline-library__head p {
+  margin: 0;
+  color: #8ba0b8;
+  font-size: 12.5px;
+}
+
+.wayline-library__actions {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0 14px;
+}
+
+.wayline-primary,
+.wayline-ghost {
+  padding: 10px 16px;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wayline-primary {
+  flex: 1;
+  border: 1px solid rgba(34, 211, 238, 0.55);
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.9), rgba(14, 165, 233, 0.9));
+  color: #03111f;
+  box-shadow: 0 10px 24px rgba(34, 211, 238, 0.16);
+}
+
+.wayline-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.wayline-primary:disabled,
+.wayline-ghost:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.wayline-ghost {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.07);
+  color: #cbd5e1;
+}
+
+.wayline-ghost:hover:not(:disabled) {
+  border-color: rgba(34, 211, 238, 0.42);
+  color: #e0f2fe;
+}
+
+.wayline-search {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 11px;
+  outline: none;
+  background: rgba(6, 16, 30, 0.75);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.wayline-search:focus {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
+}
+
+.wayline-search::placeholder {
+  color: #5f748c;
+}
+
+.wayline-library__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 2px 10px;
+  color: #7f95ad;
+  font-size: 11px;
+}
+
+.wayline-library__loading {
+  color: #22d3ee;
+}
+
+.wayline-library__error {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 10px;
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.wayline-library__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 2px 8px;
+}
+
+.wayline-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 13px;
+  background: rgba(15, 31, 51, 0.55);
+  color: #cbd5e1;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.wayline-card:hover {
+  border-color: rgba(34, 211, 238, 0.42);
+  background: rgba(20, 43, 68, 0.8);
+  transform: translateY(-1px);
+}
+
+.wayline-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wayline-card__top strong {
+  overflow: hidden;
+  color: #f1f5f9;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wayline-card__top em {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.2);
+  color: #c7d2fe;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.wayline-card__type {
+  color: #67e8f9;
+  font-size: 11.5px;
+}
+
+.wayline-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #7f95ad;
+  font-size: 10.5px;
+}
+
+.wayline-card__edit {
+  color: #22d3ee;
+  font-weight: 600;
+}
+
+.wayline-library__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 14px 2px;
+  padding: 26px 18px;
+  border: 1px dashed rgba(148, 163, 184, 0.24);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.wayline-library__empty strong {
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.wayline-library__empty p {
+  margin: 0;
+  color: #64748b;
+  font-size: 11.5px;
+}
+
+.wayline-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0 4px;
+  color: #8ba0b8;
+  font-size: 11.5px;
+}
+
+.wayline-pagination button {
+  padding: 6px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.07);
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.wayline-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.wayline-library__note {
+  margin: 10px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  color: #64748b;
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.wayline-toast {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  z-index: 7000;
+  max-width: min(640px, 90vw);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(7, 20, 35, 0.94);
+  box-shadow: 0 16px 40px rgba(2, 8, 20, 0.46);
+  color: #e2e8f0;
+  font-size: 12.5px;
+  transform: translateX(-50%);
+  backdrop-filter: blur(12px);
+}
+
+.wayline-toast--success {
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #bbf7d0;
+}
+
+.wayline-toast--error {
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  color: #fecaca;
+}
+
+.wayline-toast--info {
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  color: #cffafe;
+}
+
+.wayline-drawer-enter-active,
+.wayline-drawer-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.wayline-drawer-enter-active .wayline-library,
+.wayline-drawer-leave-active .wayline-library {
+  transition: transform 0.24s ease;
+}
+
+.wayline-drawer-enter-from,
+.wayline-drawer-leave-to {
+  opacity: 0;
+}
+
+.wayline-drawer-enter-from .wayline-library,
+.wayline-drawer-leave-to .wayline-library {
+  transform: translateX(-22px);
+}
+
+.wayline-toast-enter-active,
+.wayline-toast-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.wayline-toast-enter-from,
+.wayline-toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -8px);
+}
+
+@media (max-width: 860px) {
+  .app-main--fullbleed {
+    height: calc(100dvh - 132px);
+  }
+
+  .cockpit-page,
+  .wayline-page {
+    min-height: 0;
+  }
+
+  .cockpit-live-chip {
+    top: 122px;
+    right: 10px;
+    max-width: calc(100vw - 20px);
+  }
+
+  .cockpit-custom-overlay {
+    padding: 10px;
+  }
+
+  .cockpit-custom-panel {
+    max-height: calc(100dvh - 20px);
+    border-radius: 16px;
+  }
+
+  .cockpit-custom-panel__head,
+  .cockpit-custom-panel__body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .cockpit-custom-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .cockpit-change-list li {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+
+  .cockpit-change-list time {
+    display: none;
+  }
+
+  .wayline-library-overlay {
+    padding-top: 132px;
+  }
+
+  .wayline-library {
+    width: 100vw;
+    border-right: 0;
+  }
+
+  .wayline-library-toggle {
+    top: 58px;
+    right: 10px;
+  }
+
+  .wayline-editing-chip {
+    top: 58px;
+    left: 10px;
+    max-width: calc(100vw - 130px);
+  }
+}

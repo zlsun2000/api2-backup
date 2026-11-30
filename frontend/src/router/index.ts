@@ -20,13 +20,14 @@ const router = createRouter({
       path: '/cockpit',
       name: 'cockpit',
       component: () => import('../views/CockpitView.vue'),
-      meta: { title: '驾驶舱' },
+      meta: { title: '驾驶舱', immersive: true },
     },
     {
       path: '/wayline-editor',
+      alias: '/waylines',
       name: 'wayline-editor',
       component: () => import('../views/WaylineEditorView.vue'),
-      meta: { title: '航线编辑器' },
+      meta: { title: '航线管理', immersive: true },
     },
     {
       path: '/tasks',
