@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -43,6 +44,13 @@ public class AgentService {
     private final ObjectMapper objectMapper;
     private final Map<String, AgentModels.AgentPlan> plans = new ConcurrentHashMap<>();
     private final AtomicInteger threadSeq = new AtomicInteger();
+
+    /**
+     * AI Copilot 总开关，默认关闭：关闭时不读取 MCP 工具、不调用任何 LLM 接口，
+     * 避免演示环境误连真实外部服务。需要启用时设置 {@code AGENT_ENABLED=true}。
+     */
+    @Value("${agent.enabled:false}")
+    private boolean enabled;
     private final ExecutorService executor = Executors.newFixedThreadPool(2, runnable -> {
         Thread thread = new Thread(runnable, "agent-executor-" + threadSeq.incrementAndGet());
         thread.setDaemon(true);
@@ -66,6 +74,7 @@ public class AgentService {
     }
 
     public AgentModels.ChatResponse chat(AgentModels.ChatRequest request) {
+        ensureEnabled();
         String message = request == null || request.message() == null ? "" : request.message().trim();
         if (message.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "消息不能为空");
@@ -101,6 +110,7 @@ public class AgentService {
     }
 
     public AgentModels.PlanActionResponse confirm(String planId) {
+        ensureEnabled();
         AgentModels.AgentPlan plan = require(planId);
         synchronized (plan) {
             if (!AgentModels.STATUS_PENDING_CONFIRM.equals(plan.status())) {
@@ -116,6 +126,7 @@ public class AgentService {
     }
 
     public AgentModels.PlanActionResponse confirmStep(String planId, String stepId) {
+        ensureEnabled();
         AgentModels.AgentPlan plan = require(planId);
         AgentModels.AgentStep step = plan.step(stepId);
         if (step == null) {
@@ -162,11 +173,19 @@ public class AgentService {
     }
 
     public AgentModels.ToolsResponse tools() {
+        ensureEnabled();
         try {
             List<AgentModels.ToolSummary> tools = policy.summarize(mcpClient.tools());
             return new AgentModels.ToolsResponse(Instant.now().toString(), tools.size(), tools);
         } catch (RuntimeException error) {
             return new AgentModels.ToolsResponse(Instant.now().toString(), 0, List.of());
+        }
+    }
+
+    private void ensureEnabled() {
+        if (!enabled) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "AI Copilot 已关闭（agent.enabled=false）");
         }
     }
 

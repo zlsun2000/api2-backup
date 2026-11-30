@@ -36,6 +36,9 @@ logging:
 
 # AI Agent：dji-cloud-api MCP（SSE）与本会话 LLM 规划能力
 agent:
+  # 默认关闭 AI Copilot：不读取 MCP 工具、不调用真实 LLM 接口。
+  # 需要启用时设置 AGENT_ENABLED=true，并在前端重新挂载 AiCopilot 组件。
+  enabled: ${AGENT_ENABLED:false}
   mcp:
     # K8s 中 pf-devkit-mcp 的稳定 Service ClusterIP
     base-url: ${AGENT_MCP_BASE_URL:http://10.43.106.219:8080/pf-devkit/ai-plugin/mcp}
