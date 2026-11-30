@@ -33,9 +33,10 @@ public final class SeiDemoTrack {
 
     /**
      * 单帧录制样本。{@code east/north/up} 为相对机场基准点的偏移（米），
-     * 角度为 0–360°，速度单位 m/s。
+     * 角度为 0–360°，速度单位 m/s；{@code frameIndex} 对应逐帧录制的卫星图帧号。
      */
     public record Sample(
+            int frameIndex,
             long offsetMs,
             double east,
             double north,
@@ -87,6 +88,7 @@ public final class SeiDemoTrack {
             double gimbalYaw = normalizeDegrees(heading + GIMBAL_YAW_LEAD_DEG);
             double gimbalPitch = BASE_PITCH_DEG + PITCH_SWING_DEG * Math.sin(2 * theta);
             list.add(new Sample(
+                    index,
                     offset,
                     round3(east),
                     round3(north),

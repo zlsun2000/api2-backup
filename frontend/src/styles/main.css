@@ -4787,6 +4787,79 @@ body.set-change-color {
   height: 100%;
 }
 
+/* 模拟相机画面：真实卫星瓦片按 SEI 位姿逐帧重采样成像 */
+.sei-video {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 40%, #12263c, #081120 72%);
+}
+
+.sei-video img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sei-video__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.sei-video__hud {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.sei-video__hud span {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(6, 16, 30, 0.72);
+  color: #bae6fd;
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(4px);
+}
+
+.sei-video__crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(125, 211, 252, 0.75);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(6, 16, 30, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sei-video__crosshair::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(125, 211, 252, 0.9);
+  content: '';
+  transform: translate(-50%, -50%);
+}
+
 .sei-stage__top {
   position: absolute;
   top: 12px;

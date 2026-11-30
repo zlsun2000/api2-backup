@@ -350,11 +350,12 @@ http://47.119.187.177/paasjs-demo/sdk-runtime/cesium/Cesium.js
 | `POST /api/sei/start` | 启动直播并订阅 SEI / OSD，可传 `droneSn`、`dockSn`、`payloadIndex`；传 `demo:true` 改为内置录制航线演示回放 |
 | `POST /api/sei/stop` | 停止订阅并释放全部 listenId |
 | `GET /api/sei/status` | 会话状态、回调计数、码流帧数与 SEI NAL 计数、FOV / 倍率 |
+| `GET /api/sei/demo/frame/{index}` | 演示回放逐帧卫星画面（JPEG）：按该帧 SEI 位姿从真实 Esri 瓦片重采样成像 |
 | `ws://<host>:9090/ws/sei` | 前端 WebSocket，消息类型 `sei` / `osd` / `status` |
 
 WebSocket 消息：
 
-- `sei`：相机位姿（`poseYaw/posePitch/poseRoll`）、来源（`poseSource=sei|osd|demo`）、FOV（`hFovDeg/vFovDeg`）、来源（`fovSource=sei|osd-zoom|default|demo`）、飞机/相机坐标；`fallback=true` 表示码流暂无 SEI，本条由 OSD 推算；`demo=true` 表示本条来自内置录制航线；
+- `sei`：相机位姿（`poseYaw/posePitch/poseRoll`）、来源（`poseSource=sei|osd|demo`）、FOV（`hFovDeg/vFovDeg`）、来源（`fovSource=sei|osd-zoom|default|demo`）、飞机/相机坐标；`fallback=true` 表示码流暂无 SEI，本条由 OSD 推算；`demo=true` 表示本条来自内置录制航线，并附带 `demoFrameIndex` / `demoFrameUrl`（与当前 SEI 对应的卫星画面帧，480×270）；
 - `osd`：飞机位置与姿态、云台、模式、电量、速度、机场坐标，`intervalMs` 用于频率对照；
 - `status`：会话状态与回调计数；演示回放时另带 `demo`、`demoProgress`（本轮 0–1）、`demoLoop`（已循环轮次）。
 
@@ -391,8 +392,9 @@ live-stream-bridge-url-type: ${FH_SDK_LIVE_BRIDGE_URL_TYPE:agora}
 
 - 轨迹：围绕机场基准点（默认取 `DashboardService` 最近一次机场 OSD 坐标，缺失时依次回退无人机坐标、深圳兜底）的椭圆巡线，东西半径 320 m、南北半径 220 m、相对机场高 100 m 上下摆动 ±12 m，机头沿切线、云台相对机头前视 12°、俯仰 −42°±8°，100 ms 采样，共 1200 帧 / 120 秒循环；
 - 推送：`SeiOsdService` 每 100 ms 包装一帧 `sei`（约 10 Hz），每 2 秒包装一帧 `osd`（模式 `DEMO_REPLAY`，电量/速度/机场坐标齐全），每秒刷新一次 `status`；
+- 逐帧卫星画面：`SatelliteFrameRenderer` 按每帧 SEI 的相机位姿（位置 + 云台 yaw/pitch/roll + 84°×50° FOV），把真实 Esri 卫星瓦片按“视线与地平面求交 → Web 墨卡托反查 → 双线性采样”重采样成 480×270 的相机画面，帧号与 SEI 样本一一对应；演示启动时后台 8 线程预取航线覆盖的 196 片 z=18 瓦片，帧结果 LRU 缓存，单帧渲染约 50–80 ms；
 - 兼容：演示会话走独立计时器，不触碰真实 SDK 订阅；`POST /api/sei/stop` 可立即退出演示并恢复真实链路；
-- 前端：`/sei-osd` 顶栏「播放演示 SEI」一键启动，banner 显示“第 N 轮 X%”，SEI 面板来源标注「录制回放」，Cesium 在卫星底图上同步回放飞机、三轴、视锥、贴地四边形与轨迹。
+- 前端：`/sei-osd` 打开即自动启动演示，banner 显示“第 N 轮 X%”，右侧新增「模拟相机画面 · 卫星图逐帧」面板，与 SEI 同步逐帧播放卫星画面（上一帧加载完成后再切帧，避免请求堆积）；Cesium 同时在全景卫星底图上回放飞机、三轴、视锥、贴地四边形与轨迹。
 
 ### 验收
 
@@ -403,7 +405,9 @@ curl -s http://47.119.187.177:9090/api/sei/status
 # 演示回放
 curl -s -X POST http://47.119.187.177:9090/api/sei/start -H 'Content-Type: application/json' -d '{"demo":true}'
 curl -s http://47.119.187.177:9090/api/sei/status   # demo=true, demoProgress, demoLoop
-# 观察 sei / osd 消息类型、intervalMs 与 poseSource / fovSource（demo 时为 demo）
+# 逐帧卫星画面（index 0–1199，与 SEI 的 demoFrameIndex 对应）
+curl -s -o frame.jpg http://47.119.187.177:9090/api/sei/demo/frame/128
+# 观察 sei / osd 消息类型、intervalMs、poseSource / fovSource 与 demoFrameUrl
 ```
 
 ## AI Agent

@@ -102,6 +102,12 @@ export interface SeiTelemetry {
   gimbalYaw?: number
   gimbalPitch?: number
   gimbalRoll?: number
+  /** 演示回放：与当前 SEI 对应的卫星画面帧号（逐帧录制） */
+  demoFrameIndex?: number
+  /** 演示回放：卫星画面帧地址（真实卫星瓦片按相机位姿重采样成像） */
+  demoFrameUrl?: string
+  demoFrameWidth?: number
+  demoFrameHeight?: number
   seiUpdatedAt?: number
   fovUpdatedAt?: number
   osdUpdatedAt?: number

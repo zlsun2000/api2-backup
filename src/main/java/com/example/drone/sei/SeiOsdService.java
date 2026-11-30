@@ -29,6 +29,7 @@ import com.dji.flighthubsdk.core.LiveModule;
 import com.dji.flighthubsdk.core.Workspace;
 import com.dji.flighthubsdk.value.DroneModeCode;
 import com.example.drone.dashboard.DashboardService;
+import com.example.drone.imagery.SatelliteFrameRenderer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -80,6 +81,7 @@ public class SeiOsdService {
     private final DashboardService dashboardService;
     private final SeiSocketHub socketHub;
     private final ObjectMapper objectMapper;
+    private final SatelliteFrameRenderer frameRenderer;
     private final ScheduledExecutorService scheduler;
 
     private final Map<String, Integer> droneOsdListenIds = new ConcurrentHashMap<>();
@@ -145,11 +147,13 @@ public class SeiOsdService {
     public SeiOsdService(
             DashboardService dashboardService,
             SeiSocketHub socketHub,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            SatelliteFrameRenderer frameRenderer
     ) {
         this.dashboardService = dashboardService;
         this.socketHub = socketHub;
         this.objectMapper = objectMapper;
+        this.frameRenderer = frameRenderer;
         this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "sei-osd-broadcaster");
             thread.setDaemon(true);
@@ -259,6 +263,7 @@ public class SeiOsdService {
 
         Geo origin = resolveDemoOrigin(resolvedDock, resolvedDrone);
         SeiDemoTrack track = new SeiDemoTrack();
+        frameRenderer.configure(origin.lat(), origin.lng());
 
         droneSn = resolvedDrone;
         dockSn = resolvedDock;
@@ -289,7 +294,8 @@ public class SeiOsdService {
         seiNalCount.set(0);
         seiNalPreview = null;
         message = "演示回放：内置录制航线 " + track.sampleCount() + " 帧 / "
-                + (track.durationMs() / 1000) + " 秒，模拟 SEI 10 Hz、OSD 0.5 Hz";
+                + (track.durationMs() / 1000) + " 秒，模拟 SEI 10 Hz、OSD 0.5 Hz，"
+                + "每帧按相机位姿从真实卫星瓦片重采样成像";
         statusDirty.set(true);
         broadcastStatus();
         log.info("SEI 演示回放已启动：origin={},{}（{}），帧数={}",
@@ -929,6 +935,10 @@ public class SeiOsdService {
         data.put("gimbalYaw", sample.gimbalYawDeg());
         data.put("gimbalPitch", sample.gimbalPitchDeg());
         data.put("gimbalRoll", sample.gimbalRollDeg());
+        data.put("demoFrameIndex", sample.frameIndex());
+        data.put("demoFrameUrl", "/api/sei/demo/frame/" + sample.frameIndex());
+        data.put("demoFrameWidth", SatelliteFrameRenderer.FRAME_WIDTH);
+        data.put("demoFrameHeight", SatelliteFrameRenderer.FRAME_HEIGHT);
         data.put("seiUpdatedAt", now);
         data.put("fovUpdatedAt", now);
         data.put("osdUpdatedAt", lastOsdAt);

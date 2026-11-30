@@ -45,6 +45,12 @@ const payloadChoice = ref('')
 
 const seiStamps = ref<number[]>([])
 const osdStamps = ref<number[]>([])
+/** 演示回放：与 SEI 同步的卫星相机画面（逐帧） */
+const demoFrameUrl = ref('')
+const demoFrameIndex = ref(-1)
+const demoFrameSize = ref('480×270')
+const frameImg = ref<HTMLImageElement | null>(null)
+let pendingFrameUrl = ''
 
 let cesium: any = null
 let viewer: any = null
@@ -212,8 +218,9 @@ const banner = computed<{ tone: string; title: string; text: string } | null>(()
       tone: 'good',
       title: '演示回放 · 内置录制航线',
       text:
-        '模拟器码流不含 SEI，正在用录制航线模拟推送（SEI 10 Hz / OSD 0.5 Hz），' +
-        `Cesium 在卫星底图上回放飞机位姿与视锥。第 ${loop} 轮 ${progress}%。`,
+        '模拟器码流不含 SEI，正在用录制航线模拟推送（SEI 10 Hz / OSD 0.5 Hz）：' +
+        '每帧按该 SEI 的相机位姿从真实卫星瓦片逐像素重采样成像，' +
+        `与画面同步传输；Cesium 同时回放飞机位姿与视锥。第 ${loop} 轮 ${progress}%。`,
     }
   }
   if (!session.value?.active) {
@@ -344,6 +351,12 @@ function handleSocketMessage(raw: string) {
     sei.value = message.data
     seiFallback.value = message.fallback === true
     seiIntervalMs.value = message.intervalMs || 0
+    if (message.data.demo && message.data.demoFrameUrl) {
+      queueDemoFrame(message.data.demoFrameUrl, message.data.demoFrameIndex ?? -1)
+      if (message.data.demoFrameWidth && message.data.demoFrameHeight) {
+        demoFrameSize.value = `${message.data.demoFrameWidth}×${message.data.demoFrameHeight}`
+      }
+    }
     const stamps = [...seiStamps.value, message.sentAt].slice(-14)
     seiStamps.value = stamps
     updateScene()
@@ -374,10 +387,33 @@ async function loadStatus() {
   }
 }
 
+function resetDemoFrame() {
+  pendingFrameUrl = ''
+  demoFrameUrl.value = ''
+  demoFrameIndex.value = -1
+}
+
+/** 逐帧播放：同一时刻只保留一个在途请求，上一帧加载完成后再切换，避免 10 Hz 请求堆积。 */
+function queueDemoFrame(url: string, index: number) {
+  pendingFrameUrl = url
+  demoFrameIndex.value = index
+  const img = frameImg.value
+  if (!img || img.complete) {
+    demoFrameUrl.value = url
+  }
+}
+
+function flushDemoFrame() {
+  if (pendingFrameUrl && pendingFrameUrl !== demoFrameUrl.value) {
+    demoFrameUrl.value = pendingFrameUrl
+  }
+}
+
 async function startSession() {
   if (sessionBusy.value || session.value?.active) {
     return
   }
+  resetDemoFrame()
   sessionBusy.value = true
   sessionError.value = ''
   try {
@@ -402,6 +438,7 @@ async function startDemo() {
   if (sessionBusy.value) {
     return
   }
+  resetDemoFrame()
   sessionBusy.value = true
   sessionError.value = ''
   try {
@@ -430,6 +467,7 @@ async function stopSession() {
   if (sessionBusy.value) {
     return
   }
+  resetDemoFrame()
   sessionBusy.value = true
   sessionError.value = ''
   try {
@@ -1048,6 +1086,40 @@ onUnmounted(() => {
       </section>
 
       <aside class="sei-panel">
+        <section class="sei-card">
+          <header class="sei-card__head">
+            <h2>模拟相机画面 · 卫星图逐帧</h2>
+            <span class="sei-source-chip" :class="demoFrameUrl ? 'is-sei' : 'is-osd'">
+              {{ demoFrameIndex >= 0 ? `帧 #${demoFrameIndex}` : '等待帧' }}
+            </span>
+          </header>
+          <div class="sei-video">
+            <img
+              v-if="demoFrameUrl"
+              ref="frameImg"
+              :src="demoFrameUrl"
+              :width="480"
+              :height="270"
+              alt="模拟相机视角下的卫星画面"
+              @load="flushDemoFrame"
+              @error="flushDemoFrame"
+            />
+            <div v-else class="sei-video__empty">
+              {{ session?.demo ? '正在渲染卫星帧…' : '演示回放未启动' }}
+            </div>
+            <div v-if="demoFrameUrl" class="sei-video__crosshair"></div>
+            <div class="sei-video__hud">
+              <span>SEI 10 Hz</span>
+              <span>{{ demoFrameSize }}</span>
+              <span>Esri 卫星</span>
+            </div>
+          </div>
+          <p class="sei-hint">
+            每一帧按对应 SEI 的相机位姿，从真实 Esri 卫星瓦片逐像素重采样成像，
+            视角与模拟相机一致，并随 SEI 同步逐帧播放。
+          </p>
+        </section>
+
         <section class="sei-card">
           <header class="sei-card__head">
             <h2>会话与频率</h2>
