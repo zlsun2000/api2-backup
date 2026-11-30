@@ -97,6 +97,17 @@ public class DashboardService {
         scheduler.scheduleWithFixedDelay(this::tick, 3, 10, TimeUnit.SECONDS);
     }
 
+    /**
+     * SDK 是否已完成初始化，设备管理等下游服务应等待该状态后再访问 FlightHubSDK 静态入口。
+     */
+    public boolean isSdkReady() {
+        return initialized && workspace != null;
+    }
+
+    public String sdkMessage() {
+        return sdkMessage;
+    }
+
     public DashboardOverview overview() {
         boolean refreshed = refreshNow();
         List<DeviceInfo> cachedDevices;

@@ -2,7 +2,7 @@
 
 无人机管理平台前后端框架。平台名称由「前缀 + 核心词」随机组合生成，当前品牌为 **苍穹·星链**。
 
-数据看板已接入本机部署的 DJI FlightHub 底座：机场与飞机的在线/离线数量、设备位置均通过 FlightHub SDK 实时读取，不使用演示数据。
+数据看板已接入本机部署的 DJI FlightHub 底座：机场与飞机的在线/离线数量、设备位置均通过 FlightHub SDK 实时读取，不使用演示数据。设备管理模块进一步提供设备拓扑树、设备详情、机场/飞机状态快照、OSD 遥测与变更记录，并订阅设备与拓扑变更事件。
 
 ## 技术栈
 
@@ -19,17 +19,18 @@
 .
 ├── frontend/                     # Vue 前端
 │   ├── src/
-│   │   ├── api/                  # 后端接口封装（platform / dashboard）
-│   │   ├── components/           # 顶部导航、AI Copilot、设备地图、页面占位组件
+│   │   ├── api/                  # 后端接口封装（platform / dashboard / devices）
+│   │   ├── components/           # 顶部导航、AI Copilot、设备地图、拓扑树、页面占位组件
 │   │   ├── config/navigation.ts  # 顶部导航配置
 │   │   ├── router/               # 7 个模块路由
-│   │   ├── styles/main.css       # 全局样式与数据看板样式
-│   │   └── views/                # 页面，数据看板已接入 SDK
+│   │   ├── styles/main.css       # 全局样式、数据看板与设备管理样式
+│   │   └── views/                # 页面，数据看板与设备管理已接入 SDK
 │   └── vite.config.ts            # 9090 端口 + /api 代理
 ├── src/main/java/com/example/drone/
 │   ├── Application.java          # Spring Boot 启动类
 │   ├── config/WebConfig.java     # 接口跨域配置
 │   ├── dashboard/                # FlightHub SDK 初始化、设备统计、定位订阅
+│   ├── devices/                  # 设备拓扑、详情、状态快照、OSD 与变更事件
 │   ├── platform/                 # 平台信息 / 登录账号 / 探活接口
 │   └── flight/                   # 飞行领域模型占位
 ├── config/settings.yaml          # 机型与飞行参数
@@ -121,6 +122,12 @@ npm run preview --prefix frontend
 | 接口 | 说明 |
 | --- | --- |
 | `GET /api/dashboard/overview` | 机场/飞机在线离线统计、设备列表、经纬度、SDK 状态 |
+| `GET /api/devices/topology` | 设备拓扑树、设备列表、`listenId` 与 SDK 状态 |
+| `POST /api/devices/refresh` | 立即重新拉取设备拓扑 |
+| `GET /api/devices/{sn}` | 设备详情（`getDeviceDetailInfo`） |
+| `GET /api/devices/{sn}/snapshot` | 机场/飞机状态快照（`getDockDeviceStatus` / `getDroneDeviceStatus`） |
+| `GET /api/devices/{sn}/osd` | 实时 OSD 字段与 OSD 变更记录 |
+| `GET /api/devices/events` | 设备、拓扑与在线状态事件（`limit`、`sn` 可选） |
 | `GET /api/platform/info` | 平台名称、品牌、版本 |
 | `GET /api/auth/me` | 当前登录账号（mock：`admin`） |
 | `GET /api/health` | JSON 健康检查 |
@@ -133,12 +140,63 @@ curl -s http://127.0.0.1:8081/api/dashboard/overview
 curl -s http://47.119.187.177:9090/api/dashboard/overview
 ```
 
+## 设备管理
+
+### 拓扑与设备
+
+设备管理页面使用 `DeviceManageModule.getDeviceList` 拉取真实拓扑，按 `parentSns` 构建树。当前底座返回 7 台设备，与模拟器一致：
+
+| 类型 | SN | 说明 |
+| --- | --- | --- |
+| 机场 | `PFVL9YICNIJGOR` | Dock 3，在线，子设备 `PFHSQC5144CS57B1O4N7` |
+| 机场 | `PF7W94LO325C3J` | Dock 3，离线，子设备 `PFF28DQ9CBCJK9N0YBOU` |
+| 机场 | `PFSXYOHYAU48X8` | Dock 4，离线，父级 `PFWD1HNL9U8P0Q` |
+| 飞机 | `PFHSQC5144CS57B1O4N7` | M4TD，在线 |
+| 飞机 | `PFF28DQ9CBCJK9N0YBOU` | M4TD，离线 |
+| 飞机 | `PFTO6PE33Q3R5MRVGFQ7` | M5TD，离线，父级 `PFWD1HNL9U8P0Q` |
+| 基站 | `PFWD1HNL9U8P0Q` | O4 地面站，拓扑中作为网关节点展示 |
+
+### 事件订阅
+
+后端启动后订阅两个全局事件，并在日志打印 `listenId`：
+
+```text
+设备变更订阅成功：listenWorkspaceDeviceChanged listenId=0
+拓扑变更订阅成功：listenDeviceTopoChanged listenId=0
+```
+
+页面左侧底部同样展示两个 `listenId`。设备上下线由 `listenDockOnlineStatus` / `listenDroneOnlineStatus` 记录，收到事件后会触发拓扑刷新。
+
+### OSD 与变更记录
+
+- 机场：位置、供电、气象、网络、存储、充电、舱盖、机场模式。
+- 飞机：位置、电池、姿态、速度、飞行模式、风速。
+- 后端对 OSD 字段保存最近值，值发生变化时写入有界变更队列；`GET /api/devices/{sn}/osd` 同时返回当前字段与最近变更。
+- 页面每 3 秒刷新一次 OSD 与事件，每 10 秒刷新一次拓扑。
+
+### 事件验收
+
+在模拟器上停止并启动飞机（`PFHSQC5144CS57B1O4N7`）后，后端在 3 秒内收到并记录：
+
+```text
+ONLINE_CHANGE  PFHSQC5144CS57B1O4N7  设备离线
+ONLINE_CHANGE  PFHSQC5144CS57B1O4N7  设备上线
+```
+
+可通过接口复查：
+
+```bash
+curl -s http://47.119.187.177:9090/api/devices/topology
+curl -s http://47.119.187.177:9090/api/devices/PFHSQC5144CS57B1O4N7/osd
+curl -s "http://47.119.187.177:9090/api/devices/events?limit=20"
+```
+
 ## 页面模块
 
 | 路由 | 页面 | 状态 |
 | --- | --- | --- |
 | `/dashboard` | 数据看板 | 已接入真实 SDK 数据与地图 |
-| `/devices` | 设备管理 | 框架占位 |
+| `/devices` | 设备管理 | 已接入拓扑树、设备详情、状态快照、OSD 与变更事件 |
 | `/cockpit` | 驾驶舱 | 框架占位 |
 | `/wayline-editor` | 航线编辑器 | 框架占位 |
 | `/tasks` | 任务管理 | 框架占位 |
